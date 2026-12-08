@@ -4,6 +4,7 @@
     <string name="activity_commented">comentó: %1$s</string>
     <string name="activity_liked">le gustó tu reel</string>
     <string name="activity_reacted">reaccionó %1$s a tu reel</string>
+    <string name="attach_image">Añadir foto o GIF</string>
     <string name="back">Atrás</string>
     <string name="cancel">Cancelar</string>
     <string name="caption">Descripción</string>
@@ -35,6 +36,7 @@
     <string name="err_follow_permission">Sin permiso para seguir. Cierra sesión y vuelve a iniciar sesión con GitHub.</string>
     <string name="err_forbidden">Acceso denegado o límite de solicitudes alcanzado. Inténtalo más tarde.</string>
     <string name="err_github">Error de GitHub (%1$d)</string>
+    <string name="err_image_too_big">Las imágenes pueden pesar como máximo %1$d MB.</string>
     <string name="err_login_denied">Se denegó el inicio de sesión.</string>
     <string name="err_login_failed">No se pudo iniciar sesión.</string>
     <string name="err_login_required">Inicia sesión para hacer esto.</string>
@@ -97,11 +99,14 @@
     <string name="not_interested">No me interesa</string>
     <string name="open_on_github">Abrir en GitHub</string>
     <string name="or">o</string>
+    <string name="photo">Foto</string>
     <string name="pick_video">Elegir un video</string>
     <string name="popular">Populares</string>
+    <string name="read_more">Leer más</string>
     <string name="record">Grabar</string>
     <string name="reels">Reels</string>
     <string name="refresh">Actualizar</string>
+    <string name="remove">Quitar</string>
     <string name="reply">Responder</string>
     <string name="reset">Restablecer</string>
     <string name="reset_recommendations">Restablecer recomendaciones</string>
@@ -131,6 +136,7 @@
     <string name="share_profile">Compartir perfil</string>
     <string name="share_reel">Publicar</string>
     <string name="share_text">\@%1$s en Reelix: %2$s</string>
+    <string name="show_less">Mostrar menos</string>
     <string name="sign_in">Iniciar sesión</string>
     <string name="sign_in_to_comment">Inicia sesión para comentar</string>
     <string name="sound">Sonido</string>

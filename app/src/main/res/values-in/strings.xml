@@ -4,6 +4,7 @@
     <string name="activity_commented">berkomentar: %1$s</string>
     <string name="activity_liked">menyukai reel Anda</string>
     <string name="activity_reacted">bereaksi %1$s pada reel Anda</string>
+    <string name="attach_image">Tambahkan foto atau GIF</string>
     <string name="back">Kembali</string>
     <string name="cancel">Batal</string>
     <string name="caption">Keterangan</string>
@@ -35,6 +36,7 @@
     <string name="err_follow_permission">Tidak ada izin untuk mengikuti. Keluar lalu masuk lagi dengan GitHub.</string>
     <string name="err_forbidden">Akses ditolak atau batas permintaan tercapai. Coba lagi nanti.</string>
     <string name="err_github">Kesalahan GitHub (%1$d)</string>
+    <string name="err_image_too_big">Ukuran gambar maksimal %1$d MB.</string>
     <string name="err_login_denied">Masuk ditolak.</string>
     <string name="err_login_failed">Gagal masuk.</string>
     <string name="err_login_required">Masuk untuk melakukan ini.</string>
@@ -97,11 +99,14 @@
     <string name="not_interested">Tidak tertarik</string>
     <string name="open_on_github">Buka di GitHub</string>
     <string name="or">atau</string>
+    <string name="photo">Foto</string>
     <string name="pick_video">Pilih video</string>
     <string name="popular">Populer</string>
+    <string name="read_more">Baca selengkapnya</string>
     <string name="record">Rekam</string>
     <string name="reels">Reel</string>
     <string name="refresh">Muat ulang</string>
+    <string name="remove">Hapus</string>
     <string name="reply">Balas</string>
     <string name="reset">Atur ulang</string>
     <string name="reset_recommendations">Atur ulang rekomendasi</string>
@@ -131,6 +136,7 @@
     <string name="share_profile">Bagikan profil</string>
     <string name="share_reel">Posting</string>
     <string name="share_text">\@%1$s di Reelix: %2$s</string>
+    <string name="show_less">Tampilkan lebih sedikit</string>
     <string name="sign_in">Masuk</string>
     <string name="sign_in_to_comment">Masuk untuk berkomentar</string>
     <string name="sound">Suara</string>

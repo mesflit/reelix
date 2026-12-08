@@ -4,6 +4,7 @@
     <string name="activity_commented">ha commentato: %1$s</string>
     <string name="activity_liked">ha messo mi piace al tuo reel</string>
     <string name="activity_reacted">ha reagito %1$s al tuo reel</string>
+    <string name="attach_image">Aggiungi foto o GIF</string>
     <string name="back">Indietro</string>
     <string name="cancel">Annulla</string>
     <string name="caption">Didascalia</string>
@@ -35,6 +36,7 @@
     <string name="err_follow_permission">Nessun permesso per seguire. Esci e accedi di nuovo con GitHub.</string>
     <string name="err_forbidden">Accesso negato o limite di richieste raggiunto. Riprova più tardi.</string>
     <string name="err_github">Errore di GitHub (%1$d)</string>
+    <string name="err_image_too_big">Le immagini possono essere al massimo di %1$d MB.</string>
     <string name="err_login_denied">Accesso negato.</string>
     <string name="err_login_failed">Accesso non riuscito.</string>
     <string name="err_login_required">Accedi per farlo.</string>
@@ -97,11 +99,14 @@
     <string name="not_interested">Non mi interessa</string>
     <string name="open_on_github">Apri su GitHub</string>
     <string name="or">oppure</string>
+    <string name="photo">Foto</string>
     <string name="pick_video">Scegli un video</string>
     <string name="popular">Popolari</string>
+    <string name="read_more">Leggi tutto</string>
     <string name="record">Registra</string>
     <string name="reels">Reel</string>
     <string name="refresh">Aggiorna</string>
+    <string name="remove">Rimuovi</string>
     <string name="reply">Rispondi</string>
     <string name="reset">Reimposta</string>
     <string name="reset_recommendations">Reimposta i consigli</string>
@@ -131,6 +136,7 @@
     <string name="share_profile">Condividi profilo</string>
     <string name="share_reel">Pubblica</string>
     <string name="share_text">\@%1$s su Reelix: %2$s</string>
+    <string name="show_less">Mostra meno</string>
     <string name="sign_in">Accedi</string>
     <string name="sign_in_to_comment">Accedi per commentare</string>
     <string name="sound">Audio</string>

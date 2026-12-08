@@ -4,6 +4,7 @@
     <string name="activity_commented">a commenté : %1$s</string>
     <string name="activity_liked">a aimé votre reel</string>
     <string name="activity_reacted">a réagi %1$s à votre reel</string>
+    <string name="attach_image">Ajouter une photo ou un GIF</string>
     <string name="back">Retour</string>
     <string name="cancel">Annuler</string>
     <string name="caption">Légende</string>
@@ -35,6 +36,7 @@
     <string name="err_follow_permission">Pas d’autorisation pour suivre. Déconnectez-vous puis reconnectez-vous avec GitHub.</string>
     <string name="err_forbidden">Accès refusé ou limite de requêtes atteinte. Réessayez plus tard.</string>
     <string name="err_github">Erreur GitHub (%1$d)</string>
+    <string name="err_image_too_big">Les images peuvent faire au maximum %1$d Mo.</string>
     <string name="err_login_denied">La connexion a été refusée.</string>
     <string name="err_login_failed">Échec de la connexion.</string>
     <string name="err_login_required">Connectez-vous pour faire cela.</string>
@@ -97,11 +99,14 @@
     <string name="not_interested">Pas intéressé</string>
     <string name="open_on_github">Ouvrir sur GitHub</string>
     <string name="or">ou</string>
+    <string name="photo">Photo</string>
     <string name="pick_video">Choisir une vidéo</string>
     <string name="popular">Populaires</string>
+    <string name="read_more">Lire la suite</string>
     <string name="record">Filmer</string>
     <string name="reels">Reels</string>
     <string name="refresh">Actualiser</string>
+    <string name="remove">Retirer</string>
     <string name="reply">Répondre</string>
     <string name="reset">Réinitialiser</string>
     <string name="reset_recommendations">Réinitialiser les recommandations</string>
@@ -131,6 +136,7 @@
     <string name="share_profile">Partager le profil</string>
     <string name="share_reel">Publier</string>
     <string name="share_text">\@%1$s sur Reelix : %2$s</string>
+    <string name="show_less">Afficher moins</string>
     <string name="sign_in">Se connecter</string>
     <string name="sign_in_to_comment">Connectez-vous pour commenter</string>
     <string name="sound">Son</string>

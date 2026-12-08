@@ -95,7 +95,15 @@ class ReelixApp : Application(), ImageLoaderFactory {
 
     // Resimler de aynı HTTP istemcisini (DNS yedeği dahil) kullansın
     override fun newImageLoader(): ImageLoader =
-        ImageLoader.Builder(this).okHttpClient { AppGraph.api.http }.crossfade(true).build()
+        ImageLoader.Builder(this)
+            .okHttpClient { AppGraph.api.http }
+            .components {
+                // Yorumlardaki GIF'ler hareketli oynasın
+                if (android.os.Build.VERSION.SDK_INT >= 28) add(coil.decode.ImageDecoderDecoder.Factory())
+                else add(coil.decode.GifDecoder.Factory())
+            }
+            .crossfade(true)
+            .build()
 }
 
 class MainActivity : AppCompatActivity() {

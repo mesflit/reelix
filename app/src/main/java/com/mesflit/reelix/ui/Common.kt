@@ -81,6 +81,8 @@ fun RichText(
     maxLines: Int = Int.MAX_VALUE,
     style: TextStyle = TextStyle(color = Color.White, fontSize = 15.sp),
     linkColor: Color = Color.White,
+    /** Metin [maxLines]'a sığmadıysa true */
+    onOverflow: (Boolean) -> Unit = {},
 ) {
     val annotated = remember(text) {
         buildAnnotatedString {
@@ -100,7 +102,14 @@ fun RichText(
             append(text.substring(last))
         }
     }
-    Text(annotated, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, style = style)
+    Text(
+        annotated,
+        modifier = modifier,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        style = style,
+        onTextLayout = { onOverflow(it.hasVisualOverflow) },
+    )
 }
 
 /** İnce, sürüklenebilir video ilerleme çubuğu. */

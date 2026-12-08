@@ -4,6 +4,7 @@
     <string name="activity_commented">yorum yaptı: %1$s</string>
     <string name="activity_liked">reelini beğendi</string>
     <string name="activity_reacted">reeline %1$s tepkisi verdi</string>
+    <string name="attach_image">Fotoğraf veya GIF ekle</string>
     <string name="back">Geri</string>
     <string name="cancel">İptal</string>
     <string name="caption">Açıklama</string>
@@ -35,6 +36,7 @@
     <string name="err_follow_permission">Takip izni yok. Çıkış yapıp tekrar GitHub ile giriş yap.</string>
     <string name="err_forbidden">Erişim reddedildi veya istek sınırı aşıldı. Biraz sonra tekrar dene.</string>
     <string name="err_github">GitHub hatası (%1$d)</string>
+    <string name="err_image_too_big">Resim en fazla %1$d MB olabilir.</string>
     <string name="err_login_denied">Giriş reddedildi.</string>
     <string name="err_login_failed">Giriş başarısız.</string>
     <string name="err_login_required">Bunun için giriş yapmalısın.</string>
@@ -97,11 +99,14 @@
     <string name="not_interested">İlgilenmiyorum</string>
     <string name="open_on_github">GitHub\'da aç</string>
     <string name="or">veya</string>
+    <string name="photo">Fotoğraf</string>
     <string name="pick_video">Video seç</string>
     <string name="popular">Popüler</string>
+    <string name="read_more">Devamını oku</string>
     <string name="record">Kaydet</string>
     <string name="reels">Reeller</string>
     <string name="refresh">Yenile</string>
+    <string name="remove">Kaldır</string>
     <string name="reply">Yanıtla</string>
     <string name="reset">Sıfırla</string>
     <string name="reset_recommendations">Önerileri sıfırla</string>
@@ -131,6 +136,7 @@
     <string name="share_profile">Profili paylaş</string>
     <string name="share_reel">Paylaş</string>
     <string name="share_text">\@%1$s Reelix\'te: %2$s</string>
+    <string name="show_less">Daha az göster</string>
     <string name="sign_in">Giriş yap</string>
     <string name="sign_in_to_comment">Yorum yapmak için giriş yap</string>
     <string name="sound">Ses</string>

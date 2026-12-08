@@ -5,6 +5,7 @@
     <string name="activity_liked">liked your reel</string>
     <string name="activity_reacted">reacted %1$s to your reel</string>
     <string name="app_name">Reelix</string>
+    <string name="attach_image">Add photo or GIF</string>
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
     <string name="caption">Caption</string>
@@ -36,6 +37,7 @@
     <string name="err_follow_permission">No permission to follow. Log out and sign in again with GitHub.</string>
     <string name="err_forbidden">Access denied or rate limit reached. Please try again later.</string>
     <string name="err_github">GitHub error (%1$d)</string>
+    <string name="err_image_too_big">Images can be at most %1$d MB.</string>
     <string name="err_login_denied">Sign-in was denied.</string>
     <string name="err_login_failed">Sign-in failed.</string>
     <string name="err_login_required">Sign in to do this.</string>
@@ -98,11 +100,14 @@
     <string name="not_interested">Not interested</string>
     <string name="open_on_github">Open on GitHub</string>
     <string name="or">or</string>
+    <string name="photo">Photo</string>
     <string name="pick_video">Pick a video</string>
     <string name="popular">Popular</string>
+    <string name="read_more">Read more</string>
     <string name="record">Record</string>
     <string name="reels">Reels</string>
     <string name="refresh">Refresh</string>
+    <string name="remove">Remove</string>
     <string name="reply">Reply</string>
     <string name="reset">Reset</string>
     <string name="reset_recommendations">Reset recommendations</string>
@@ -132,6 +137,7 @@
     <string name="share_profile">Share profile</string>
     <string name="share_reel">Share</string>
     <string name="share_text">\@%1$s on Reelix: %2$s</string>
+    <string name="show_less">Show less</string>
     <string name="sign_in">Sign in</string>
     <string name="sign_in_to_comment">Sign in to comment</string>
     <string name="sound">Sound</string>

@@ -31,6 +31,7 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         const val RELEASE_TAG = "media"
         const val MAX_BYTES = 200L * 1024 * 1024
         const val MAX_ASSETS_PER_RELEASE = 1000
+        const val MAX_IMAGE_BYTES = 15L * 1024 * 1024
     }
 
     data class VideoInfo(val name: String, val size: Long, val mime: String)
@@ -87,6 +88,24 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         val videoUrl = asset.str("browser_download_url")
             ?: throw appError(500, R.string.err_upload_link)
         return Uploaded(videoUrl, thumbUrl)
+    }
+
+    /** Yorum için fotoğraf/GIF yükler, linkini döner. */
+    suspend fun uploadImage(uri: Uri, login: String, onProgress: (Float) -> Unit): String {
+        val info = info(uri)
+        if (info.size <= 0) throw appError(400, R.string.err_video_open)
+        if (info.size > MAX_IMAGE_BYTES) throw appError(400, R.string.err_image_too_big, MAX_IMAGE_BYTES / 1024 / 1024)
+        ensureRepo(login)
+        val releaseId = ensureRelease(login)
+        val ext = when {
+            info.mime.contains("gif") -> "gif"
+            info.mime.contains("png") -> "png"
+            info.mime.contains("webp") -> "webp"
+            else -> "jpg"
+        }
+        val url = "https://uploads.github.com/repos/$login/$MEDIA_REPO/releases/$releaseId/assets?name=img-${System.currentTimeMillis()}.$ext"
+        val asset = api.upload(url, UriRequestBody(resolver, uri, info.size, info.mime.toMediaType(), onProgress))
+        return asset.str("browser_download_url") ?: throw appError(500, R.string.err_upload_link)
     }
 
     private suspend fun thumbnail(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {

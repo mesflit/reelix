@@ -1,6 +1,14 @@
 package com.mesflit.reelix.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.ui.draw.clip
+import com.mesflit.reelix.data.ReelFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +81,12 @@ fun CommentsSheet(
     var error by remember { mutableStateOf<Throwable?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var text by remember { mutableStateOf(TextFieldValue("")) }
+    var image by remember { mutableStateOf<android.net.Uri?>(null) }
+    var uploadProgress by remember { mutableStateOf<Float?>(null) }
+    var viewing by remember { mutableStateOf<String?>(null) }
+    val imagePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) image = uri }
     var sending by remember { mutableStateOf(false) }
 
     LaunchedEffect(reel.id) {
@@ -143,6 +157,7 @@ fun CommentsSheet(
                                 },
                                 onTag = { tag -> onDismiss(); nav.tag(tag) },
                                 onMention = onProfile,
+                                onImage = { viewing = it },
                             )
                         }
                     }
@@ -156,7 +171,40 @@ fun CommentsSheet(
                     onClick = { AppGraph.social.needsLogin() },
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 ) { Text(stringResource(R.string.sign_in_to_comment)) }
-            } else Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            } else Column {
+            // Seçilen fotoğraf/GIF önizlemesi
+            image?.let { uri ->
+                Box(Modifier.padding(start = 16.dp, top = 4.dp)) {
+                    coil.compose.AsyncImage(
+                        model = uri,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.size(88.dp).clip(RoundedCornerShape(12.dp)),
+                    )
+                    if (uploadProgress == null) {
+                        androidx.compose.material3.FilledTonalIconButton(
+                            onClick = { image = null },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp),
+                        ) { Icon(Icons.Filled.Close, stringResource(R.string.remove), modifier = Modifier.size(16.dp)) }
+                    } else {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { uploadProgress ?: 0f },
+                            modifier = Modifier.align(Alignment.BottomCenter).width(88.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    enabled = !sending,
+                    onClick = {
+                        imagePicker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    },
+                ) { Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.attach_image)) }
                 OutlinedTextField(
                     value = text,
                     onValueChange = { if (it.text.length <= 2000) text = it },
@@ -165,13 +213,20 @@ fun CommentsSheet(
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )
                 IconButton(
-                    enabled = text.text.isNotBlank() && !sending,
+                    enabled = (text.text.isNotBlank() || image != null) && !sending,
                     onClick = {
                         sending = true
                         error = null
                         scope.launch {
                             try {
-                                val c = AppGraph.repo.addComment(reel.id, text.text.trim())
+                                // Önce fotoğraf/GIF yüklenir, linki yoruma eklenir
+                                val imageUrl = image?.let { uri ->
+                                    uploadProgress = 0f
+                                    val up = AppGraph.uploader(context)
+                                    up.uploadImage(uri, up.login()) { p -> uploadProgress = p }
+                                }
+                                val c = AppGraph.repo.addComment(reel.id, ReelFormat.commentBody(text.text, imageUrl))
+                                image = null
                                 val updated = comments.orEmpty() + c
                                 comments = updated
                                 text = TextFieldValue("")
@@ -183,6 +238,7 @@ fun CommentsSheet(
                                 error = e
                             } finally {
                                 sending = false
+                                uploadProgress = null
                             }
                         }
                     },
@@ -191,6 +247,28 @@ fun CommentsSheet(
                     else Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send), tint = MaterialTheme.colorScheme.primary)
                 }
             }
+            }
+        }
+    }
+    viewing?.let { ImageViewer(it) { viewing = null } }
+}
+
+@Composable
+private fun ImageViewer(url: String, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            coil.compose.AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -203,7 +281,12 @@ private fun CommentRow(
     onReply: () -> Unit,
     onTag: (String) -> Unit,
     onMention: (String) -> Unit,
+    onImage: (String) -> Unit,
 ) {
+    val text = remember(c.body) { ReelFormat.commentText(c.body) }
+    val images = remember(c.body) { ReelFormat.commentImages(c.body) }
+    var expanded by remember { mutableStateOf(false) }
+    var overflows by remember { mutableStateOf(false) }
     Row {
         Avatar(c.avatarUrl, 34.dp, Modifier.clickable(onClick = onProfile))
         Spacer(Modifier.width(10.dp))
@@ -215,13 +298,39 @@ private fun CommentRow(
                 color = Color.Gray,
                 modifier = Modifier.clickable(onClick = onProfile),
             )
-            RichText(
-                c.body,
-                onTag = onTag,
-                onMention = onMention,
-                style = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
-                linkColor = MaterialTheme.colorScheme.primary,
-            )
+            if (text.isNotEmpty()) {
+                RichText(
+                    text,
+                    onTag = onTag,
+                    onMention = onMention,
+                    maxLines = if (expanded) Int.MAX_VALUE else 6,
+                    style = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
+                    linkColor = MaterialTheme.colorScheme.primary,
+                    onOverflow = { if (!expanded) overflows = it },
+                )
+                if (overflows || expanded) {
+                    Text(
+                        stringResource(if (expanded) R.string.show_less else R.string.read_more),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 2.dp).clickable { expanded = !expanded },
+                    )
+                }
+            }
+            images.forEach { url ->
+                coil.compose.AsyncImage(
+                    model = url,
+                    contentDescription = stringResource(R.string.photo),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .fillMaxWidth(0.75f)
+                        .heightIn(max = 260.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onImage(url) },
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
                 Text(relativeTime(c.createdAt), color = Color.Gray, fontSize = 12.sp)
                 Text(

@@ -88,6 +88,22 @@ object ReelFormat {
         .joinToString("\n")
         .trim()
 
+    // Yorumlardaki resimler: ![...](url) veya <img src="url">
+    private val commentImage = Regex("""!\[[^\]]*]\((https?://[^)\s]+)\)|<img[^>]*\ssrc="(https?://[^"]+)"[^>]*>""", RegexOption.IGNORE_CASE)
+
+    fun commentImages(body: String): List<String> =
+        commentImage.findAll(body).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.distinct().toList()
+
+    fun commentText(body: String): String = body.replace(commentImage, "").trim()
+
+    fun commentBody(text: String, imageUrl: String?): String = buildString {
+        append(text.trim())
+        if (imageUrl != null) {
+            if (isNotEmpty()) append("\n\n")
+            append("![image](").append(imageUrl).append(")")
+        }
+    }
+
     fun hashtags(text: String): List<String> =
         hashtag.findAll(text).map { it.groupValues[1].lowercase() }.distinct().toList()
 

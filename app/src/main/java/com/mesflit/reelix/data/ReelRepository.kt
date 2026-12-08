@@ -384,7 +384,10 @@ class ReelRepository(
                 if (who.equals(me, true)) return@forEach
                 out += Activity(
                     Activity.Kind.COMMENT, who, c.obj("author")?.str("avatarUrl"),
-                    c.str("body").orEmpty().take(120),
+                    c.str("body").orEmpty().let { b ->
+                        val text = ReelFormat.commentText(b).take(120)
+                        if (ReelFormat.commentImages(b).isNotEmpty()) "📷 $text".trim() else text
+                    },
                     c.str("createdAt").orEmpty(), reel,
                 )
             }
