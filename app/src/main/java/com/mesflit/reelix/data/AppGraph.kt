@@ -33,8 +33,8 @@ object AppGraph {
         val app = context.applicationContext
         tokens = TokenStore(app)
         api = GitHubApi { tokens.token.value }
-        repo = ReelRepository(api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY)
         interactions = InteractionStore(app)
+        repo = ReelRepository(api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY) { interactions.isDead(it) }
         social = Social(repo, SavedStore(app))
     }
 

@@ -1,8 +1,10 @@
 package com.mesflit.reelix.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +27,10 @@ private val scheme = darkColorScheme(
 
 @Composable
 fun ReelixTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) {
+        // Siyah zeminli ekranlarda varsayılan yazı rengi de beyaz olsun
+        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+    }
 }
 
 fun compactCount(n: Int): String = when {

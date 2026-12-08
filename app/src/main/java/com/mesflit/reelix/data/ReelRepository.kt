@@ -12,6 +12,8 @@ class ReelRepository(
     private val api: GitHubApi,
     feedRepo: String,
     private val categoryName: String,
+    /** Bu cihazda "kaldırılmış" olarak işaretlenen reeller. */
+    private val isHidden: (String) -> Boolean = { false },
 ) {
     val owner = feedRepo.substringBefore('/')
     val name = feedRepo.substringAfter('/')
@@ -25,7 +27,7 @@ class ReelRepository(
     private data class Meta(val repoId: String, val categoryId: String)
 
     private val reelFields = """
-        id number title body createdAt url
+        id number title body createdAt url closed
         category { name }
         author { login avatarUrl }
         comments { totalCount }
@@ -97,7 +99,7 @@ class ReelRepository(
             ?: return FeedPage(emptyList(), null, false)
         val info = conn.obj("pageInfo")
         return FeedPage(
-            reels = conn.arr("nodes").objects().map(::parseReel),
+            reels = conn.arr("nodes").objects().map(::parseReel).filter(::visible),
             cursor = info?.str("endCursor"),
             hasNext = info?.bool("hasNextPage") == true,
         )
@@ -121,8 +123,12 @@ class ReelRepository(
             likes = heart?.obj("reactors")?.int("totalCount") ?: 0,
             liked = heart?.bool("viewerHasReacted") == true,
             comments = n.obj("comments")?.int("totalCount") ?: 0,
+            closed = n.bool("closed") == true,
         )
     }
+
+    /** Kapatılmış (video silinmiş) veya bu cihazda ölü bulunan reeller gösterilmez. */
+    private fun visible(r: Reel) = !r.closed && !isHidden(r.id)
 
     private fun inCategory(n: JsonObject) =
         n.obj("category")?.str("name")?.equals(categoryName, ignoreCase = true) != false
@@ -148,13 +154,13 @@ class ReelRepository(
         val q = text.trim()
         val tag = q.removePrefix("#").takeIf { q.startsWith("#") }?.lowercase()
         val nodes = searchDiscussions((tag ?: q).replace("\"", ""), 50)
-        return nodes.objects().filter(::inCategory).map(::parseReel)
+        return nodes.objects().filter(::inCategory).map(::parseReel).filter(::visible)
             .filter { tag == null || tag in ReelFormat.hashtags(it.caption) }
     }
 
     suspend fun userReels(login: String): List<Reel> =
         searchDiscussions("author:$login sort:created-desc", 60)
-            .objects().filter(::inCategory).map(::parseReel)
+            .objects().filter(::inCategory).map(::parseReel).filter(::visible)
             .sortedByDescending { it.createdAt }
 
     suspend fun searchUsers(text: String): List<UserHit> {
@@ -298,6 +304,7 @@ class ReelRepository(
         val out = ArrayList<Activity>()
         for (n in nodes.objects().filter(::inCategory)) {
             val reel = parseReel(n)
+            if (!visible(reel)) continue
             n.obj("recentComments")?.arr("nodes").objects().forEach { c ->
                 val who = c.obj("author")?.str("login") ?: return@forEach
                 if (who.equals(me, true)) return@forEach

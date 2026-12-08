@@ -25,6 +25,20 @@ class InteractionStore(context: Context) {
 
     private val prefs = context.getSharedPreferences("interactions", Context.MODE_PRIVATE)
     private val entries: LinkedHashMap<String, Entry> = load()
+    private val dead: MutableSet<String> = prefs.getStringSet("dead", emptySet())!!.toMutableSet()
+
+    /** Videosu silinmiş reel: bu cihazda bir daha gösterilmez. */
+    @Synchronized
+    fun markDead(id: String) {
+        if (dead.add(id)) {
+            // Sınırsız büyümesin
+            if (dead.size > 2000) dead.remove(dead.first())
+            prefs.edit().putStringSet("dead", HashSet(dead)).apply()
+        }
+    }
+
+    @Synchronized
+    fun isDead(id: String) = id in dead
 
     @Synchronized
     fun entry(id: String): Entry? = entries[id]?.copy()
@@ -144,7 +158,8 @@ class InteractionStore(context: Context) {
     @Synchronized
     fun clear() {
         entries.clear()
-        prefs.edit().clear().apply()
+        // Ölü video listesi öneri verisi değil, korunur
+        prefs.edit().remove("data").apply()
     }
 
     private companion object {

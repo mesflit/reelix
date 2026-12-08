@@ -36,6 +36,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Link
@@ -80,6 +82,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
@@ -164,10 +168,20 @@ fun ReelPager(
     LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
 
     var videoAspect by remember { mutableStateOf<Float?>(null) }
+    // Oynatma hatası: (reel id, video silinmiş mi)
+    var failure by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val pagerRef = remember { arrayOfNulls<Reel>(1) }
     DisposableEffect(player) {
         val l = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) {
                 videoAspect = size.displayAspect()
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                val reel = pagerRef[0] ?: return
+                val gone = error.isGone()
+                if (gone) AppGraph.interactions.markDead(reel.id)
+                failure = reel.id to gone
             }
         }
         player.addListener(l)
@@ -192,7 +206,18 @@ fun ReelPager(
 
     val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, (reels.size - 1).coerceAtLeast(0))) { reels.size }
     val current = reels.getOrNull(pager.settledPage)
+    pagerRef[0] = current
     var commentsFor by remember { mutableStateOf<Reel?>(null) }
+    var retryTick by remember { mutableStateOf(0) }
+
+    // Silinmiş videoda kısa bir uyarıdan sonra sonrakine geç
+    LaunchedEffect(failure) {
+        val f = failure ?: return@LaunchedEffect
+        if (f.second && f.first == current?.id && pager.settledPage < reels.lastIndex) {
+            delay(1500)
+            pager.animateScrollToPage(pager.settledPage + 1)
+        }
+    }
 
     LaunchedEffect(resetKey) {
         if (resetKey != null && reels.isNotEmpty() && pager.currentPage != 0) pager.scrollToPage(0)
@@ -215,7 +240,8 @@ fun ReelPager(
     }
     DisposableEffect(Unit) { onDispose { flushView() } }
 
-    LaunchedEffect(current?.id, current?.videoUrl) {
+    LaunchedEffect(current?.id, current?.videoUrl, retryTick) {
+        failure = null
         flushView()
         watching.reel = current
         watching.since = SystemClock.elapsedRealtime()
@@ -266,6 +292,8 @@ fun ReelPager(
             ReelPage(
                 reel = reel,
                 active = active,
+                failure = failure?.takeIf { it.first == reel.id }?.let { if (it.second) Failure.GONE else Failure.ERROR },
+                onRetry = { retryTick++ },
                 player = player,
                 fill = fill,
                 paused = paused && active,
@@ -330,11 +358,25 @@ class ReelPageActions(
     val copyLink: () -> Unit,
 )
 
+enum class Failure { GONE, ERROR }
+
+/** 404/410: video (veya deposu) silinmiş. */
+private fun PlaybackException.isGone(): Boolean {
+    var c: Throwable? = this
+    while (c != null) {
+        if (c is HttpDataSource.InvalidResponseCodeException) return c.responseCode == 404 || c.responseCode == 410
+        c = c.cause
+    }
+    return false
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 private fun ReelPage(
     reel: Reel,
     active: Boolean,
+    failure: Failure?,
+    onRetry: () -> Unit,
     player: ExoPlayer,
     fill: Boolean,
     paused: Boolean,
@@ -402,6 +444,34 @@ private fun ReelPage(
                     )
                 },
         )
+
+        if (failure != null) {
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(32.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    if (failure == Failure.GONE) Icons.Filled.VideocamOff else Icons.Filled.ErrorOutline,
+                    null, tint = Color.White, modifier = Modifier.size(42.dp),
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    if (failure == Failure.GONE) "Bu video kaldırılmış" else "Video oynatılamadı",
+                    color = Color.White, fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    if (failure == Failure.GONE) "Paylaşan kişi videoyu silmiş" else "Bağlantını kontrol et",
+                    color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
+                )
+                if (failure == Failure.ERROR) {
+                    TextButton(onClick = onRetry) { Text("Tekrar dene") }
+                }
+            }
+        }
 
         if (paused) {
             Icon(

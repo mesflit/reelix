@@ -14,6 +14,7 @@ data class Reel(
     val likes: Int,
     val liked: Boolean,
     val comments: Int,
+    val closed: Boolean = false,
 )
 
 data class Comment(
