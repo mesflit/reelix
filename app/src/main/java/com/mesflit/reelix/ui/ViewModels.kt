@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.mesflit.reelix.BuildConfig
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.DeviceFlow
+import com.mesflit.reelix.data.FeedAlgorithm
 import com.mesflit.reelix.data.MediaUploader
 import com.mesflit.reelix.data.Reel
 import kotlinx.coroutines.CancellationException
@@ -80,16 +81,21 @@ class LoginViewModel : ViewModel() {
 
 // ---------------------------------------------------------------- Akış
 
+enum class FeedMode { FOR_YOU, LATEST }
+
 data class FeedState(
     val reels: List<Reel> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
     val cursor: String? = null,
     val hasNext: Boolean = true,
+    val mode: FeedMode = FeedMode.FOR_YOU,
+    val generation: Int = 0, // her yenilemede artar, ekran başa sarar
 )
 
 class FeedViewModel : ViewModel() {
     private val repo = AppGraph.repo
+    private val store = AppGraph.interactions
     private val _state = MutableStateFlow(FeedState())
     val state: StateFlow<FeedState> = _state
     private var job: Job? = null
@@ -98,13 +104,34 @@ class FeedViewModel : ViewModel() {
         refresh()
     }
 
+    // "Senin için" modunda geniş bir havuz çekilip cihazda sıralanır
+    private fun pageSize(mode: FeedMode) = if (mode == FeedMode.FOR_YOU) 50 else 10
+
+    private fun arrange(mode: FeedMode, reels: List<Reel>): List<Reel> =
+        if (mode == FeedMode.FOR_YOU) FeedAlgorithm.rank(reels, store, System.nanoTime()) else reels
+
+    fun setMode(mode: FeedMode) {
+        if (mode == _state.value.mode) return
+        _state.update { it.copy(mode = mode) }
+        refresh()
+    }
+
     fun refresh() {
         job?.cancel()
+        val mode = _state.value.mode
         job = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val page = repo.feed(null)
-                _state.value = FeedState(page.reels, false, null, page.cursor, page.hasNext)
+                val page = repo.feed(null, pageSize(mode))
+                _state.update {
+                    FeedState(
+                        reels = arrange(mode, page.reels),
+                        cursor = page.cursor,
+                        hasNext = page.hasNext,
+                        mode = mode,
+                        generation = it.generation + 1,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -119,10 +146,12 @@ class FeedViewModel : ViewModel() {
         job = viewModelScope.launch {
             _state.update { it.copy(loading = true) }
             try {
-                val page = repo.feed(s.cursor)
+                val page = repo.feed(s.cursor, pageSize(s.mode))
                 _state.update { cur ->
+                    val known = cur.reels.mapTo(HashSet()) { it.id }
+                    val fresh = arrange(cur.mode, page.reels.filter { it.id !in known })
                     cur.copy(
-                        reels = (cur.reels + page.reels).distinctBy { it.id },
+                        reels = cur.reels + fresh,
                         loading = false,
                         cursor = page.cursor,
                         hasNext = page.hasNext,
@@ -136,12 +165,17 @@ class FeedViewModel : ViewModel() {
         }
     }
 
+    /** Bir reelden ayrılınca ne kadar izlendiğini kaydeder. */
+    fun recordView(reel: Reel, elapsedMs: Long, durationMs: Long) =
+        store.recordView(reel.id, reel.author, elapsedMs, durationMs)
+
     private fun patch(id: String, f: (Reel) -> Reel) =
         _state.update { s -> s.copy(reels = s.reels.map { if (it.id == id) f(it) else it }) }
 
     fun toggleLike(reel: Reel) {
         val target = !reel.liked
         patch(reel.id) { it.copy(liked = target, likes = (it.likes + if (target) 1 else -1).coerceAtLeast(0)) }
+        store.recordLike(reel.id, reel.author, target)
         viewModelScope.launch {
             try {
                 repo.setLiked(reel.id, target)
@@ -149,12 +183,16 @@ class FeedViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 patch(reel.id) { it.copy(liked = reel.liked, likes = reel.likes) }
+                store.recordLike(reel.id, reel.author, reel.liked)
                 _state.update { it.copy(error = e.userMessage()) }
             }
         }
     }
 
-    fun commentAdded(id: String) = patch(id) { it.copy(comments = it.comments + 1) }
+    fun commentAdded(reel: Reel) {
+        patch(reel.id) { it.copy(comments = it.comments + 1) }
+        store.recordComment(reel.id, reel.author)
+    }
 
     fun clearError() = _state.update { it.copy(error = null) }
 }

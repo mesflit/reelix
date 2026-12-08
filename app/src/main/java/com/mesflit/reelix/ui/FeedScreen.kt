@@ -8,9 +8,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +55,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +75,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.VideoSize
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -84,19 +88,29 @@ import com.mesflit.reelix.BuildConfig
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.Reel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit) {
     val s by vm.state.collectAsState()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply { repeatMode = Player.REPEAT_MODE_ONE }
     }
     var paused by remember { mutableStateOf(false) }
     val pausedNow by rememberUpdatedState(paused)
+
+    // Videonun en/boy oranı (döndürme ve piksel oranı hesaba katılarak)
+    var videoAspect by remember { mutableStateOf<Float?>(null) }
+    DisposableEffect(player) {
+        val l = object : Player.Listener {
+            override fun onVideoSizeChanged(size: VideoSize) {
+                videoAspect = size.displayAspect()
+            }
+        }
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -118,9 +132,29 @@ fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit) {
     val current = s.reels.getOrNull(pager.settledPage)
     var commentsFor by remember { mutableStateOf<Reel?>(null) }
 
+    // Yenilemede başa dön
+    LaunchedEffect(s.generation) {
+        if (s.reels.isNotEmpty() && pager.currentPage != 0) pager.scrollToPage(0)
+    }
+
+    // İzleme süresi takibi (algoritma için)
+    val watching = remember { object { var reel: Reel? = null; var since = 0L } }
+    fun flushView() {
+        val r = watching.reel ?: return
+        val elapsed = android.os.SystemClock.elapsedRealtime() - watching.since
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+        vm.recordView(r, elapsed, duration)
+        watching.reel = null
+    }
+    DisposableEffect(Unit) { onDispose { flushView() } }
+
     // Görünen sayfanın videosunu oynat
     LaunchedEffect(current?.id, current?.videoUrl) {
+        flushView()
+        watching.reel = current
+        watching.since = android.os.SystemClock.elapsedRealtime()
         paused = false
+        videoAspect = null
         val url = current?.videoUrl
         if (url == null) {
             player.stop()
@@ -136,7 +170,13 @@ fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit) {
         if (s.reels.isNotEmpty() && pager.settledPage >= s.reels.size - 3) vm.loadMore()
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val screenAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 9f / 16f
+        // Ekrana yakın oranlı videolar (≤%20 kırpma) tam ekran doldurur, diğerleri sığdırılır
+        val fill = videoAspect?.let { va ->
+            val crop = 1f - minOf(va, screenAspect) / maxOf(va, screenAspect)
+            crop <= 0.20f
+        } ?: false
         when {
             s.reels.isEmpty() && s.loading ->
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -154,6 +194,7 @@ fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit) {
                     reel = reel,
                     active = page == pager.settledPage,
                     player = player,
+                    fill = fill,
                     paused = paused && page == pager.settledPage,
                     onTogglePause = {
                         paused = !paused
@@ -174,11 +215,10 @@ fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit) {
         }
 
         TopBar(
+            mode = s.mode,
+            onMode = vm::setMode,
             loading = s.loading,
-            onRefresh = {
-                vm.refresh()
-                scope.launch { if (s.reels.isNotEmpty()) pager.scrollToPage(0) }
-            },
+            onRefresh = vm::refresh,
             onUpload = onUpload,
             onLogout = { AppGraph.tokens.set(null) },
             modifier = Modifier.align(Alignment.TopCenter),
@@ -200,13 +240,15 @@ fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit) {
         CommentsSheet(
             reel = reel,
             onDismiss = { commentsFor = null },
-            onAdded = { vm.commentAdded(reel.id) },
+            onAdded = { vm.commentAdded(reel) },
         )
     }
 }
 
 @Composable
 private fun TopBar(
+    mode: FeedMode,
+    onMode: (FeedMode) -> Unit,
     loading: Boolean,
     onRefresh: () -> Unit,
     onUpload: () -> Unit,
@@ -223,7 +265,9 @@ private fun TopBar(
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Reelix", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        ModeTab("Senin için", mode == FeedMode.FOR_YOU) { onMode(FeedMode.FOR_YOU) }
+        Spacer(Modifier.width(18.dp))
+        ModeTab("Yeni", mode == FeedMode.LATEST) { onMode(FeedMode.LATEST) }
         Spacer(Modifier.weight(1f))
         if (loading) {
             CircularProgressIndicator(Modifier.size(20.dp).padding(2.dp), strokeWidth = 2.dp, color = Color.White)
@@ -257,6 +301,32 @@ private fun TopBar(
 }
 
 @Composable
+private fun ModeTab(text: String, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onClick,
+        ),
+    ) {
+        Text(
+            text,
+            color = if (selected) Color.White else Color.White.copy(alpha = 0.55f),
+            fontSize = 17.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        )
+        Box(
+            Modifier
+                .padding(top = 4.dp)
+                .size(width = 22.dp, height = 3.dp)
+                .clip(CircleShape)
+                .background(if (selected) Color.White else Color.Transparent),
+        )
+    }
+}
+
+@Composable
 private fun EmptyState(error: String?, onRetry: () -> Unit, onUpload: () -> Unit, modifier: Modifier) {
     Column(
         modifier.padding(32.dp),
@@ -281,6 +351,7 @@ private fun ReelPage(
     reel: Reel,
     active: Boolean,
     player: ExoPlayer,
+    fill: Boolean,
     paused: Boolean,
     onTogglePause: () -> Unit,
     onLike: () -> Unit,
@@ -307,12 +378,17 @@ private fun ReelPage(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                         )
                         useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         setShutterBackgroundColor(android.graphics.Color.BLACK)
                         setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                     }
                 },
-                update = { view -> view.player = if (active) player else null },
+                update = { view ->
+                    view.player = if (active) player else null
+                    val mode = if (active && fill) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    if (view.resizeMode != mode) view.resizeMode = mode
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -422,4 +498,14 @@ private fun ActionButton(
         }
         Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** Ekranda görünecek en/boy oranı: piksel oranı ve döndürme dahil. */
+private fun VideoSize.displayAspect(): Float? {
+    if (width <= 0 || height <= 0) return null
+    @Suppress("DEPRECATION")
+    val rotated = unappliedRotationDegrees == 90 || unappliedRotationDegrees == 270
+    val w = width * pixelWidthHeightRatio
+    val h = height.toFloat()
+    return if (rotated) h / w else w / h
 }

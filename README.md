@@ -16,6 +16,25 @@ GitHub Discussions tabanlı, dikey kaydırmalı kısa video (reels) uygulaması.
 - Discussion gövdesinde video linki ve `<!-- reel:URL -->` işareti bulunur.
 - GitHub web arayüzünden video eklenerek açılan Discussion'lar da akışta görünür (`user-attachments` linkleri ve `.mp4/.webm/.mov` linkleri de tanınır).
 
+## Akış ve "Senin için" algoritması
+
+Üstte iki sekme var: **Senin için** ve **Yeni**. "Yeni" sekmesi en yeni gönderiyi en üstte gösterir. "Senin için" sekmesi ise son 50 gönderiyi çeker ve cihazda sıralar. İzleme verisi telefonda kalır, hiçbir sunucuya gönderilmez.
+
+```
+puan = (1 + etkileşim + tazelik + yazar ilgisi + keşif) × görülme cezası
+```
+
+- **etkileşim:** beğeni + 2×yorum. Logaritmik hesaplanır, böylece çok popüler gönderiler akışı tek başına ele geçiremez.
+- **tazelik:** yeni gönderiler öne çıkar, etkisi yaklaşık 3 günde söner.
+- **yazar ilgisi:** sonuna kadar izlediğin (+1.2), tekrar tekrar izlediğin (+2), beğendiğin (+3) ve yorum yaptığın (+2) yazarlar yükselir. 1.5 saniyeden kısa sürede geçtiklerin düşer. Bu ilgi yaklaşık 2 haftada sönümlenir.
+- **keşif:** küçük bir rastgelelik payı. Akış her seferinde birebir aynı olmaz.
+- **görülme cezası:** daha önce izlediğin gönderiler geriye düşer (×0.2), hızlı geçtiklerin en sona gider (×0.1).
+- Son adımda aynı yazarın gönderileri art arda gelmesin diye sıralama karıştırılır.
+
+## Video boyutu
+
+Ekran oranına yakın videolar, yani en fazla %20 kırpılması gerekenler, ekranı tamamen doldurur. Yatay, kare gibi farklı oranlı videolar ise kırpılmadan ekrana sığdırılır, boş kalan alan siyah olur. Döndürülmüş videolar ve piksel oranı farklı videolar da doğru hesaplanır.
+
 ## Kurulum
 
 ### 1. Akış reposu

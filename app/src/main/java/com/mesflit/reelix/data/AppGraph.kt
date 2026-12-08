@@ -24,11 +24,14 @@ object AppGraph {
         private set
     lateinit var repo: ReelRepository
         private set
+    lateinit var interactions: InteractionStore
+        private set
 
     fun init(context: Context) {
         tokens = TokenStore(context.applicationContext)
         api = GitHubApi { tokens.token.value }
         repo = ReelRepository(api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY)
+        interactions = InteractionStore(context.applicationContext)
     }
 
     fun uploader(context: Context) = MediaUploader(api, context.contentResolver)
