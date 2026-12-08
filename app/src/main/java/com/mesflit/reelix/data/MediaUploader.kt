@@ -30,6 +30,7 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         const val MEDIA_REPO = "reels-media"
         const val RELEASE_TAG = "media"
         const val MAX_BYTES = 200L * 1024 * 1024
+        const val MAX_ASSETS_PER_RELEASE = 1000
     }
 
     data class VideoInfo(val name: String, val size: Long, val mime: String)
@@ -129,22 +130,47 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         delay(2000) // ilk commit'in hazır olması için
     }
 
+    /**
+     * Videolar "media", "media-2", "media-3" … release'lerine yüklenir.
+     * GitHub bir release'e en fazla 1000 dosya izin veriyor; dolunca sıradakine geçilir.
+     */
     private suspend fun ensureRelease(login: String): Long {
+        val list = api.rest("GET", "/repos/$login/$MEDIA_REPO/releases?per_page=100")
+        api.throwIfFailed(list, R.string.err_release)
+        val media = (list.body as? kotlinx.serialization.json.JsonArray).objects()
+            .mapNotNull { r ->
+                val tag = r.str("tag_name") ?: return@mapNotNull null
+                val index = when {
+                    tag == RELEASE_TAG -> 1
+                    tag.startsWith("$RELEASE_TAG-") -> tag.removePrefix("$RELEASE_TAG-").toIntOrNull()
+                    else -> null
+                } ?: return@mapNotNull null
+                Triple(index, r.long("id") ?: return@mapNotNull null, r.arr("assets")?.size ?: 0)
+            }
+            .sortedBy { it.first }
+
+        val latest = media.lastOrNull()
+        // Video + kapak resmi = 2 dosya; sınıra yaklaşınca yeni release
+        if (latest != null && latest.third < MAX_ASSETS_PER_RELEASE - 2) return latest.second
+
+        val next = (latest?.first ?: 0) + 1
+        val tag = if (next == 1) RELEASE_TAG else "$RELEASE_TAG-$next"
         var last: GitHubApi.RestResult? = null
         repeat(5) {
-            val got = api.rest("GET", "/repos/$login/$MEDIA_REPO/releases/tags/$RELEASE_TAG")
-            got.obj?.long("id")?.takeIf { got.ok }?.let { return it }
             val made = api.rest(
                 "POST", "/repos/$login/$MEDIA_REPO/releases",
                 buildJsonObject {
-                    put("tag_name", JsonPrimitive(RELEASE_TAG))
-                    put("name", JsonPrimitive("Reelix media"))
+                    put("tag_name", JsonPrimitive(tag))
+                    put("name", JsonPrimitive(if (next == 1) "Reelix media" else "Reelix media $next"))
                     put("body", JsonPrimitive("Videos uploaded from the Reelix app."))
                 },
             )
             made.obj?.long("id")?.takeIf { made.ok }?.let { return it }
+            // Başka bir yükleme aynı anda oluşturduysa onu kullan
+            val got = api.rest("GET", "/repos/$login/$MEDIA_REPO/releases/tags/$tag")
+            got.obj?.long("id")?.takeIf { got.ok }?.let { return it }
             last = made
-            delay(2000)
+            delay(2000) // yeni açılan reponun ilk commit'i hazır olsun
         }
         api.throwIfFailed(last!!, R.string.err_release)
         throw appError(500, R.string.err_release)
