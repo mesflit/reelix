@@ -1,0 +1,50 @@
+# Reelix
+
+GitHub Discussions tabanlı, dikey kaydırmalı kısa video (reels) uygulaması. Android, Kotlin + Jetpack Compose.
+
+## Nasıl çalışır
+
+| Reels özelliği | GitHub karşılığı |
+|---|---|
+| Gönderi | Akış reposundaki bir Discussion ("Reels" kategorisi) |
+| Video dosyası | Yükleyenin kendi hesabındaki `reels-media` reposunda, `media` release'ine eklenen dosya |
+| Beğeni ❤️ | Discussion'a HEART reaksiyonu |
+| Yorum | Discussion yorumu |
+| Hesap | GitHub girişi (OAuth Device Flow veya token) |
+
+- Uygulama ilk yüklemede kullanıcının hesabında **herkese açık** `reels-media` reposunu ve `media` release'ini kendisi oluşturur.
+- Discussion gövdesinde video linki ve `<!-- reel:URL -->` işareti bulunur.
+- GitHub web arayüzünden video eklenerek açılan Discussion'lar da akışta görünür (`user-attachments` linkleri ve `.mp4/.webm/.mov` linkleri de tanınır).
+
+## Kurulum
+
+### 1. Akış reposu
+1. Herkese açık bir repo oluştur (varsayılan: `mesflit/reelix-feed`).
+2. **Settings → General → Features → Discussions**'ı aç.
+3. Discussions'ta **Reels** adında bir kategori oluştur. Biçimi **Open-ended discussion** olmalı. "Announcement" seçilirse sadece yöneticiler gönderi açabilir.
+
+### 2. GitHub ile giriş (isteğe bağlı ama önerilir)
+1. **GitHub → Settings → Developer settings → OAuth Apps → New OAuth App**
+2. Homepage ve callback URL alanlarına repo adresini yazabilirsin (Device Flow'da callback kullanılmıyor).
+3. Oluşturduktan sonra **Enable Device Flow** kutusunu işaretle.
+4. **Client ID**'yi kopyala. Client secret gerekmiyor.
+
+Client ID girilmezse uygulama yine çalışır. Bu durumda kullanıcı **classic personal access token** (`public_repo` izniyle) yapıştırarak giriş yapar.
+
+### 3. Uygulama reposu ve derleme
+Bu klasörü bir repoya (örn. `mesflit/reelix`) yükle, sonra **Settings → Secrets and variables → Actions → Variables** bölümüne şunları ekle:
+
+| Değişken | Örnek | Varsayılan |
+|---|---|---|
+| `OAUTH_CLIENT_ID` | `Ov23li...` | boş (sadece token ile giriş) |
+| `REELS_FEED_REPO` | `mesflit/reelix-feed` | `mesflit/reelix-feed` |
+| `REELS_FEED_CATEGORY` | `Reels` | `Reels` |
+
+Her push'ta Actions bir debug APK derler. APK, çalışmanın **Artifacts** bölümünden indirilir.
+
+Yerel derleme: `./gradlew assembleDebug` (aynı değişkenler ortam değişkeni veya `-P` ile verilebilir).
+
+## Sınırlar
+- Video başına en fazla 200 MB (uygulama sınırı; GitHub release dosyaları 2 GB'a kadar izin veriyor).
+- GraphQL sınırı kullanıcı başına saatte 5000 puan. Normal kullanımda bu sınıra yaklaşılmaz.
+- Paylaşılan her şey herkese açıktır. Silmek için Discussion GitHub'dan, video da `reels-media` release'inden silinir.
