@@ -33,19 +33,32 @@ jobs:
           if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
-      - name: İmza anahtarını hazırla
+      - name: İmza anahtarını hazırla ve kontrol et
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RAW_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
             echo "::error::RELEASE_KEYSTORE_BASE64 secret'ı tanımlı değil"; exit 1
           fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # Kopyalamadan gelen boşluk / satır sonlarını temizle
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.jks"
+          PW="$(printf '%s' "$RAW_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          echo "::add-mask::$PW"
+          echo "RELEASE_STORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+
+          echo "Anahtar dosyası boyutu: $(stat -c %s "$RUNNER_TEMP/release.jks") bayt (beklenen: 4280)"
+          echo "Şifre uzunluğu: ${#PW} karakter (beklenen: 32)"
+          if keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$PW" -alias reelix >/dev/null 2>&1; then
+            echo "Anahtar ve şifre doğru ✅"
+          else
+            echo "::error::Anahtar açılamadı. Dosya boyutu 4280 değilse RELEASE_KEYSTORE_BASE64, şifre uzunluğu 32 değilse RELEASE_STORE_PASSWORD yanlış."
+            exit 1
+          fi
 
       - name: İmzalı APK derle
         env:
           RELEASE_KEYSTORE: ${{ runner.temp }}/release.jks
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: reelix
           VERSION_NAME: ${{ steps.ver.outputs.version }}
           OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
