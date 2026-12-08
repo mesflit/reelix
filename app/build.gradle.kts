@@ -18,18 +18,39 @@ android {
         applicationId = "com.mesflit.reelix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI'da her derleme numarası artar; etiketten (v1.2.3) sürüm adı alınır
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 1
+        versionName = cfg("VERSION_NAME", "0.3.0")
 
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"${cfg("OAUTH_CLIENT_ID", "Ov23liXZYeKLBuAxKqcJ")}\"")
         buildConfigField("String", "FEED_REPO", "\"${cfg("REELS_FEED_REPO", "mesflit/reelix-feed")}\"")
         buildConfigField("String", "FEED_CATEGORY", "\"${cfg("REELS_FEED_CATEGORY", "Reels")}\"")
     }
 
+    // Release imzası: ortam değişkenlerinden (GitHub secrets) okunur.
+    // Anahtar yoksa release, debug anahtarıyla imzalanır (sadece yerel deneme için).
+    val keystorePath = cfg("RELEASE_KEYSTORE", "")
+    val hasReleaseKey = keystorePath.isNotBlank() && file(keystorePath).exists()
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = cfg("RELEASE_STORE_PASSWORD", "")
+                keyAlias = cfg("RELEASE_KEY_ALIAS", "reelix")
+                keyPassword = cfg("RELEASE_KEY_PASSWORD", cfg("RELEASE_STORE_PASSWORD", ""))
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     buildFeatures {
