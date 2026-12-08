@@ -26,13 +26,22 @@ object AppGraph {
         private set
     lateinit var interactions: InteractionStore
         private set
+    lateinit var social: Social
+        private set
 
     fun init(context: Context) {
-        tokens = TokenStore(context.applicationContext)
+        val app = context.applicationContext
+        tokens = TokenStore(app)
         api = GitHubApi { tokens.token.value }
         repo = ReelRepository(api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY)
-        interactions = InteractionStore(context.applicationContext)
+        interactions = InteractionStore(app)
+        social = Social(repo, SavedStore(app))
     }
 
-    fun uploader(context: Context) = MediaUploader(api, context.contentResolver)
+    fun logout() {
+        tokens.set(null)
+        social.reset()
+    }
+
+    fun uploader(context: Context) = MediaUploader(api, context.applicationContext)
 }

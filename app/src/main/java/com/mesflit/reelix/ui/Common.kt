@@ -1,0 +1,204 @@
+package com.mesflit.reelix.ui
+
+import android.app.DownloadManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.mesflit.reelix.data.Reel
+
+@Composable
+fun Avatar(url: String?, size: Dp, modifier: Modifier = Modifier) {
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.size(size).clip(CircleShape).background(Color(0xFF33333D)),
+    )
+}
+
+private val tokenRegex = Regex("""(?<![\p{L}\p{N}_])([#@])([\p{L}\p{N}_-]{1,40})""")
+
+/** #etiket ve @kullanıcı tıklanabilir metin. */
+@Composable
+fun RichText(
+    text: String,
+    onTag: (String) -> Unit,
+    onMention: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    style: TextStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+    linkColor: Color = Color.White,
+) {
+    val annotated = remember(text) {
+        buildAnnotatedString {
+            var last = 0
+            for (m in tokenRegex.findAll(text)) {
+                append(text.substring(last, m.range.first))
+                val isTag = m.groupValues[1] == "#"
+                val value = m.groupValues[2]
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = m.value,
+                        styles = TextLinkStyles(SpanStyle(fontWeight = FontWeight.Bold, color = linkColor)),
+                    ) { if (isTag) onTag(value.lowercase()) else onMention(value) },
+                ) { append(m.value) }
+                last = m.range.last + 1
+            }
+            append(text.substring(last))
+        }
+    }
+    Text(annotated, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, style = style)
+}
+
+/** İnce, sürüklenebilir video ilerleme çubuğu. */
+@Composable
+fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+    var width by remember { mutableFloatStateOf(1f) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val shown = (dragging ?: progress).coerceIn(0f, 1f)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(22.dp)
+            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+            .pointerInput(Unit) { detectTapGestures { onSeek(it.x / width) } }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = it.x / width },
+                    onDragEnd = { dragging?.let(onSeek); dragging = null },
+                    onDragCancel = { dragging = null },
+                ) { change, _ -> dragging = (change.position.x / width).coerceIn(0f, 1f) }
+            },
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        val h = if (dragging != null) 5.dp else 2.dp
+        Box(Modifier.fillMaxWidth().height(h).background(Color.White.copy(alpha = 0.25f)))
+        Box(Modifier.fillMaxWidth(shown).height(h).background(Color.White.copy(alpha = 0.9f)))
+    }
+}
+
+/** 3 sütunlu reel ızgarası (keşfet, profil, kaydedilenler). */
+fun LazyGridScope.reelTiles(reels: List<Reel>, onClick: (Int) -> Unit) {
+    items(reels.size, key = { reels[it].id }) { i ->
+        ReelTile(reels[i]) { onClick(i) }
+    }
+}
+
+@Composable
+fun ReelTile(reel: Reel, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .aspectRatio(9f / 16f)
+            .background(Brush.linearGradient(listOf(Color(0xFF2A1430), Color(0xFF141428))))
+            .clickable(onClick = onClick),
+    ) {
+        if (reel.thumbUrl != null) {
+            AsyncImage(
+                model = reel.thumbUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Column(Modifier.align(Alignment.Center).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Filled.PlayArrow, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(28.dp))
+                Text(
+                    reel.caption,
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 11.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                .padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(13.dp))
+            Text(compactCount(reel.likes), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+fun copyLink(context: Context, reel: Reel) {
+    val cm = context.getSystemService(ClipboardManager::class.java)
+    cm?.setPrimaryClip(ClipData.newPlainText("Reelix", reel.url))
+    toast(context, "Link kopyalandı")
+}
+
+fun downloadReel(context: Context, reel: Reel) {
+    val url = reel.videoUrl ?: return toast(context, "Video yok")
+    try {
+        val ext = url.substringAfterLast('.', "mp4").substringBefore('?').take(4).ifBlank { "mp4" }
+        val req = DownloadManager.Request(Uri.parse(url))
+            .setTitle("Reelix · @${reel.author}")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_MOVIES,
+                "Reelix/${reel.author}-${reel.number}-${System.currentTimeMillis() / 1000}.$ext",
+            )
+        context.getSystemService(DownloadManager::class.java).enqueue(req)
+        toast(context, "İndiriliyor… (Filmler/Reelix)")
+    } catch (e: Exception) {
+        toast(context, "İndirilemedi: ${e.message}")
+    }
+}

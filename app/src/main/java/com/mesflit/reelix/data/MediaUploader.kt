@@ -1,9 +1,16 @@
 package com.mesflit.reelix.data
 
 import android.content.ContentResolver
+import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import okhttp3.MediaType
@@ -15,7 +22,8 @@ import okio.BufferedSink
  * Videoyu kullanıcının kendi hesabındaki `reels-media` reposuna
  * Release asset olarak yükler. Repo ve release yoksa oluşturur.
  */
-class MediaUploader(private val api: GitHubApi, private val resolver: ContentResolver) {
+class MediaUploader(private val api: GitHubApi, private val context: Context) {
+    private val resolver: ContentResolver = context.contentResolver
 
     companion object {
         const val MEDIA_REPO = "reels-media"
@@ -46,8 +54,10 @@ class MediaUploader(private val api: GitHubApi, private val resolver: ContentRes
         return res.obj?.str("login") ?: throw ApiException(500, "Kullanıcı adı alınamadı")
     }
 
-    /** @return oynatılabilir indirme linki */
-    suspend fun upload(uri: Uri, login: String, onProgress: (Float) -> Unit): String {
+    data class Uploaded(val videoUrl: String, val thumbUrl: String?)
+
+    /** Videoyu ve kapak resmini yükler. */
+    suspend fun upload(uri: Uri, login: String, onProgress: (Float) -> Unit): Uploaded {
         val info = info(uri)
         if (info.size <= 0) throw ApiException(400, "Video boyutu okunamadı.")
         if (info.size > MAX_BYTES) throw ApiException(400, "Video en fazla ${MAX_BYTES / 1024 / 1024} MB olabilir.")
@@ -60,12 +70,42 @@ class MediaUploader(private val api: GitHubApi, private val resolver: ContentRes
             info.mime.contains("quicktime") -> "mov"
             else -> "mp4"
         }
-        val assetName = "reel-${System.currentTimeMillis()}.$ext"
-        val url = "https://uploads.github.com/repos/$login/$MEDIA_REPO/releases/$releaseId/assets?name=$assetName"
+        val stamp = System.currentTimeMillis()
+        val base = "https://uploads.github.com/repos/$login/$MEDIA_REPO/releases/$releaseId/assets?name="
+
+        // Kapak resmi (keşfet ızgarası ve profil için)
+        val thumbUrl = runCatching {
+            val jpeg = thumbnail(uri) ?: return@runCatching null
+            api.upload(base + "reel-$stamp.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+                .str("browser_download_url")
+        }.getOrNull()
+
         val body = UriRequestBody(resolver, uri, info.size, info.mime.toMediaType(), onProgress)
-        val asset = api.upload(url, body)
-        return asset.str("browser_download_url")
+        val asset = api.upload(base + "reel-$stamp.$ext", body)
+        val videoUrl = asset.str("browser_download_url")
             ?: throw ApiException(500, "Yüklenen dosyanın linki alınamadı.")
+        return Uploaded(videoUrl, thumbUrl)
+    }
+
+    private suspend fun thumbnail(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        val mmr = MediaMetadataRetriever()
+        try {
+            mmr.setDataSource(context, uri)
+            val frame = mmr.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: mmr.frameAtTime ?: return@withContext null
+            val scale = 540f / maxOf(frame.width, 1)
+            val bmp = if (scale < 1f) {
+                Bitmap.createScaledBitmap(frame, 540, (frame.height * scale).toInt().coerceAtLeast(1), true)
+            } else frame
+            ByteArrayOutputStream().use { out ->
+                bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                out.toByteArray()
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            runCatching { mmr.release() }
+        }
     }
 
     private suspend fun ensureRepo(login: String) {

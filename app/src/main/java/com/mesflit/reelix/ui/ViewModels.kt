@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mesflit.reelix.BuildConfig
+import com.mesflit.reelix.data.Activity
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.DeviceFlow
 import com.mesflit.reelix.data.FeedAlgorithm
@@ -15,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -81,7 +83,7 @@ class LoginViewModel : ViewModel() {
 
 // ---------------------------------------------------------------- Akış
 
-enum class FeedMode { FOR_YOU, LATEST }
+enum class FeedMode { FOLLOWING, FOR_YOU, LATEST }
 
 data class FeedState(
     val reels: List<Reel> = emptyList(),
@@ -96,23 +98,31 @@ data class FeedState(
 class FeedViewModel : ViewModel() {
     private val repo = AppGraph.repo
     private val store = AppGraph.interactions
+    private val social = AppGraph.social
     private val _state = MutableStateFlow(FeedState())
     val state: StateFlow<FeedState> = _state
     private var job: Job? = null
+    var lastPage = 0
 
     init {
         refresh()
     }
 
-    // "Senin için" modunda geniş bir havuz çekilip cihazda sıralanır
-    private fun pageSize(mode: FeedMode) = if (mode == FeedMode.FOR_YOU) 50 else 10
+    private fun pageSize(mode: FeedMode) = when (mode) {
+        FeedMode.FOR_YOU -> 50   // geniş havuz çekilip cihazda sıralanır
+        FeedMode.FOLLOWING -> 100 // takip edilenler süzülür
+        FeedMode.LATEST -> 10
+    }
 
-    private fun arrange(mode: FeedMode, reels: List<Reel>): List<Reel> =
-        if (mode == FeedMode.FOR_YOU) FeedAlgorithm.rank(reels, store, System.nanoTime()) else reels
+    private fun arrange(mode: FeedMode, reels: List<Reel>): List<Reel> = when (mode) {
+        FeedMode.FOR_YOU -> FeedAlgorithm.rank(reels, store, System.nanoTime())
+        FeedMode.FOLLOWING -> reels.filter { r -> social.following.value.any { it.equals(r.author, true) } }
+        FeedMode.LATEST -> reels
+    }
 
     fun setMode(mode: FeedMode) {
         if (mode == _state.value.mode) return
-        _state.update { it.copy(mode = mode) }
+        _state.update { it.copy(mode = mode, reels = emptyList()) }
         refresh()
     }
 
@@ -122,10 +132,20 @@ class FeedViewModel : ViewModel() {
         job = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val page = repo.feed(null, pageSize(mode))
+                if (mode == FeedMode.FOLLOWING) social.followingLoaded.first { it }
+                var page = repo.feed(null, pageSize(mode))
+                var items = arrange(mode, page.reels)
+                // Takip akışında yeterli gönderi yoksa biraz daha geriye git
+                var extra = 0
+                while (mode == FeedMode.FOLLOWING && items.size < 6 && page.hasNext && extra < 2) {
+                    page = repo.feed(page.cursor, pageSize(mode))
+                    items = items + arrange(mode, page.reels)
+                    extra++
+                }
+                lastPage = 0
                 _state.update {
                     FeedState(
-                        reels = arrange(mode, page.reels),
+                        reels = items,
                         cursor = page.cursor,
                         hasNext = page.hasNext,
                         mode = mode,
@@ -165,36 +185,76 @@ class FeedViewModel : ViewModel() {
         }
     }
 
-    /** Bir reelden ayrılınca ne kadar izlendiğini kaydeder. */
-    fun recordView(reel: Reel, elapsedMs: Long, durationMs: Long) =
-        store.recordView(reel.id, reel.author, elapsedMs, durationMs)
-
-    private fun patch(id: String, f: (Reel) -> Reel) =
+    fun patch(id: String, f: (Reel) -> Reel) =
         _state.update { s -> s.copy(reels = s.reels.map { if (it.id == id) f(it) else it }) }
 
-    fun toggleLike(reel: Reel) {
-        val target = !reel.liked
-        patch(reel.id) { it.copy(liked = target, likes = (it.likes + if (target) 1 else -1).coerceAtLeast(0)) }
-        store.recordLike(reel.id, reel.author, target)
+    fun remove(id: String) = _state.update { s -> s.copy(reels = s.reels.filterNot { it.id == id }) }
+}
+
+// ---------------------------------------------------------------- Keşfet
+
+data class ExploreState(
+    val trending: List<Reel> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+)
+
+class ExploreViewModel : ViewModel() {
+    private val _state = MutableStateFlow(ExploreState())
+    val state: StateFlow<ExploreState> = _state
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
         viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
             try {
-                repo.setLiked(reel.id, target)
+                val pool = AppGraph.repo.feed(null, 60).reels
+                _state.value = ExploreState(
+                    trending = FeedAlgorithm.trending(pool),
+                    tags = FeedAlgorithm.topHashtags(pool),
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                patch(reel.id) { it.copy(liked = reel.liked, likes = reel.likes) }
-                store.recordLike(reel.id, reel.author, reel.liked)
-                _state.update { it.copy(error = e.userMessage()) }
+                _state.update { it.copy(loading = false, error = e.userMessage()) }
             }
         }
     }
+}
 
-    fun commentAdded(reel: Reel) {
-        patch(reel.id) { it.copy(comments = it.comments + 1) }
-        store.recordComment(reel.id, reel.author)
+// ---------------------------------------------------------------- Gelen kutusu
+
+data class InboxState(
+    val items: List<Activity> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+    val loaded: Boolean = false,
+)
+
+class InboxViewModel : ViewModel() {
+    private val _state = MutableStateFlow(InboxState())
+    val state: StateFlow<InboxState> = _state
+
+    init {
+        refresh()
     }
 
-    fun clearError() = _state.update { it.copy(error = null) }
+    fun refresh() {
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
+            try {
+                _state.value = InboxState(AppGraph.repo.activity(), loaded = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, error = e.userMessage(), loaded = true) }
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------- Yükleme
@@ -229,6 +289,11 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setCaption(text: String) = _state.update { it.copy(caption = text.take(1000)) }
 
+    fun addTag(tag: String) = _state.update {
+        val sep = if (it.caption.isBlank() || it.caption.endsWith(" ") || it.caption.endsWith("\n")) "" else " "
+        it.copy(caption = (it.caption + sep + "#" + tag + " ").take(1000))
+    }
+
     fun upload() {
         val s = _state.value
         val uri = s.uri ?: return
@@ -237,11 +302,11 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(progress = 0f, stage = "Hazırlanıyor…", error = null) }
             try {
                 val login = uploader.login()
-                val url = uploader.upload(uri, login) { p ->
+                val up = uploader.upload(uri, login) { p ->
                     _state.update { it.copy(progress = p * 0.95f, stage = "Video yükleniyor… %${(p * 100).toInt()}") }
                 }
                 _state.update { it.copy(progress = 0.97f, stage = "Gönderi oluşturuluyor…") }
-                AppGraph.repo.createReel(s.caption, url, login)
+                AppGraph.repo.createReel(s.caption, up.videoUrl, up.thumbUrl, login)
                 _state.update { it.copy(progress = 1f, stage = "Paylaşıldı!", done = true) }
             } catch (e: CancellationException) {
                 throw e

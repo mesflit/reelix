@@ -23,6 +23,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,6 +77,21 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(vm::pick)
     }
+    val context = LocalContext.current
+    var captureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo()) { ok ->
+        if (ok) captureUri?.let(vm::pick)
+    }
+    fun openCamera() {
+        val dir = File(context.cacheDir, "captures").apply { mkdirs() }
+        dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000 }?.forEach { it.delete() }
+        val file = File(dir, "reel-${System.currentTimeMillis()}.mp4")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        captureUri = uri
+        runCatching { camera.launch(uri) }.onFailure { toast(context, "Kamera açılamadı") }
+    }
+    val tags by viewModel<ExploreViewModel>().state.collectAsState()
+    val suggestions = remember(tags.tags) { (tags.tags + listOf("reelix", "keşfet", "komik", "bilim", "oyun", "müzik")).distinct().take(10) }
 
     LaunchedEffect(s.done) {
         if (s.done) {
@@ -121,8 +147,22 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                     }
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+                    enabled = !uploading,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Filled.VideoLibrary, null, modifier = Modifier.size(18.dp))
+                    Text("  Galeri")
+                }
+                OutlinedButton(onClick = ::openCamera, enabled = !uploading, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Videocam, null, modifier = Modifier.size(18.dp))
+                    Text("  Kaydet")
+                }
+            }
             s.info?.let {
-                Text("$it  ·  değiştirmek için videoya dokun", color = Color.Gray, fontSize = 12.sp)
+                Text(it, color = Color.Gray, fontSize = 12.sp)
             }
 
             OutlinedTextField(
@@ -131,8 +171,14 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                 label = { Text("Açıklama") },
                 minLines = 3,
                 enabled = !uploading,
+                supportingText = { Text("#etiket ve @kullanıcı kullanabilirsin · ${s.caption.length}/1000") },
                 modifier = Modifier.fillMaxWidth(),
             )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(suggestions) { tag ->
+                    AssistChip(onClick = { vm.addTag(tag) }, label = { Text("#$tag") }, enabled = !uploading)
+                }
+            }
 
             s.progress?.let { p ->
                 LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())

@@ -71,6 +71,23 @@ object FeedAlgorithm {
         return base.coerceAtLeast(0.05) * seenPenalty
     }
 
+    /** Keşfet için popüler sıralama: etkileşim ağırlıklı, tazelikle dengelenmiş. */
+    fun trending(reels: List<Reel>): List<Reel> {
+        val now = Instant.now()
+        return reels.filter { it.videoUrl != null }.sortedByDescending { r ->
+            val ageHours = runCatching { Duration.between(Instant.parse(r.createdAt), now).toMinutes() / 60.0 }
+                .getOrDefault(24.0).coerceAtLeast(0.0)
+            (r.likes + 2.0 * r.comments + 1.0) / Math.pow(ageHours + 2.0, 1.2)
+        }
+    }
+
+    /** Gönderilerdeki en çok kullanılan etiketler. */
+    fun topHashtags(reels: List<Reel>, limit: Int = 12): List<String> =
+        reels.flatMap { ReelFormat.hashtags(it.caption) }
+            .groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }
+            .take(limit).map { it.key }
+
     /** Aynı yazar en az 2 gönderi arayla gelsin. */
     private fun diversify(sorted: List<Reel>): List<Reel> {
         val remaining = sorted.toMutableList()

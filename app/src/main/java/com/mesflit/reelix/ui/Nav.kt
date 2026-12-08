@@ -1,0 +1,34 @@
+package com.mesflit.reelix.ui
+
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.mesflit.reelix.data.Reel
+
+enum class Tab { HOME, EXPLORE, INBOX, ME }
+
+sealed interface Route {
+    data object Upload : Route
+    data class Profile(val login: String) : Route
+    data class Viewer(val title: String, val reels: List<Reel>, val start: Int) : Route
+    data class Search(val query: String) : Route
+}
+
+class Navigator {
+    val stack = mutableStateListOf<Route>()
+
+    fun push(route: Route) {
+        // Aynı profil/arama üst üste açılmasın
+        if (stack.lastOrNull() == route) return
+        stack.add(route)
+    }
+
+    fun pop() {
+        if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
+    }
+
+    fun profile(login: String) = push(Route.Profile(login))
+    fun tag(tag: String) = push(Route.Search("#$tag"))
+    fun viewer(title: String, reels: List<Reel>, start: Int) = push(Route.Viewer(title, reels, start))
+}
+
+val LocalNav = staticCompositionLocalOf<Navigator> { error("Navigator yok") }

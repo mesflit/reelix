@@ -6,6 +6,7 @@ data class Reel(
     val title: String,
     val caption: String,
     val videoUrl: String?,
+    val thumbUrl: String?,
     val url: String,
     val author: String,
     val avatarUrl: String?,
@@ -21,42 +22,82 @@ data class Comment(
     val avatarUrl: String?,
     val body: String,
     val createdAt: String,
+    val likes: Int = 0,
+    val liked: Boolean = false,
 )
 
 data class FeedPage(val reels: List<Reel>, val cursor: String?, val hasNext: Boolean)
 
+data class Profile(
+    val login: String,
+    val name: String?,
+    val avatarUrl: String?,
+    val bio: String?,
+    val url: String,
+    val followers: Int,
+    val following: Int,
+    val viewerIsFollowing: Boolean,
+    val isViewer: Boolean,
+)
+
+data class UserHit(val login: String, val name: String?, val avatarUrl: String?)
+
+data class Activity(
+    val kind: Kind,
+    val actor: String,
+    val actorAvatar: String?,
+    val text: String,
+    val createdAt: String,
+    val reel: Reel,
+) {
+    enum class Kind { LIKE, COMMENT, REACTION }
+}
+
 /** Discussion gövdesindeki video linkini bulma / gövde oluşturma kuralları. */
 object ReelFormat {
     private val marker = Regex("""<!--\s*reel:(\S+?)\s*-->""")
+    private val thumbMarker = Regex("""<!--\s*thumb:(\S+?)\s*-->""")
     private val attachment = Regex("""https://github\.com/user-attachments/assets/[0-9a-fA-F-]+""")
     private val direct = Regex("""https?://[^\s)"'<>]+?\.(mp4|webm|mov|m4v)(\?[^\s)"'<>]*)?""", RegexOption.IGNORE_CASE)
     private val html = Regex("""<video[^>]*>.*?</video>|<[^>]+>""", RegexOption.DOT_MATCHES_ALL)
-    private val emptyLink = Regex("""!?\[[^\]]*]\(\s*\)""")
+    private val mdImage = Regex("""!\[[^\]]*]\([^)]*\)""")
+    private val emptyLink = Regex("""\[[^\]]*]\(\s*\)""")
+    private val hashtag = Regex("""(?<![\p{L}\p{N}_])#([\p{L}\p{N}_]{2,40})""")
 
     fun extractVideo(body: String): String? =
         marker.find(body)?.groupValues?.get(1)
             ?: attachment.find(body)?.value
             ?: direct.find(body)?.value
 
+    fun extractThumb(body: String): String? = thumbMarker.find(body)?.groupValues?.get(1)
+
     fun caption(body: String): String = body
         .replace(marker, "")
+        .replace(thumbMarker, "")
+        .replace(mdImage, "")
         .replace(attachment, "")
         .replace(direct, "")
         .replace(html, "")
         .replace(emptyLink, "")
+        .replace("🎬", "")
         .lines()
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .joinToString("\n")
         .trim()
 
-    fun body(caption: String, videoUrl: String): String = buildString {
+    fun hashtags(text: String): List<String> =
+        hashtag.findAll(text).map { it.groupValues[1].lowercase() }.distinct().toList()
+
+    fun body(caption: String, videoUrl: String, thumbUrl: String?): String = buildString {
         if (caption.isNotBlank()) {
             append(caption.trim())
             append("\n\n")
         }
+        if (thumbUrl != null) append("[![kapak](").append(thumbUrl).append(")](").append(videoUrl).append(")\n\n")
         append("🎬 ").append(videoUrl).append("\n\n")
         append("<!-- reel:").append(videoUrl).append(" -->")
+        if (thumbUrl != null) append("\n<!-- thumb:").append(thumbUrl).append(" -->")
     }
 
     fun title(caption: String, login: String): String {

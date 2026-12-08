@@ -1,9 +1,10 @@
 package com.mesflit.reelix.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,9 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,12 +38,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.Comment
 import com.mesflit.reelix.data.Reel
@@ -50,12 +55,19 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommentsSheet(reel: Reel, onDismiss: () -> Unit, onAdded: () -> Unit) {
+fun CommentsSheet(
+    reel: Reel,
+    onDismiss: () -> Unit,
+    onAdded: () -> Unit,
+    onProfile: (String) -> Unit,
+) {
     val scope = rememberCoroutineScope()
+    val nav = LocalNav.current
     val listState = rememberLazyListState()
+    val focus = remember { FocusRequester() }
     var comments by remember { mutableStateOf<List<Comment>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var text by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf(TextFieldValue("")) }
     var sending by remember { mutableStateOf(false) }
 
     LaunchedEffect(reel.id) {
@@ -70,13 +82,32 @@ fun CommentsSheet(reel: Reel, onDismiss: () -> Unit, onAdded: () -> Unit) {
         }
     }
 
+    fun patch(id: String, f: (Comment) -> Comment) {
+        comments = comments?.map { if (it.id == id) f(it) else it }
+    }
+
+    fun toggleLike(c: Comment) {
+        val target = !c.liked
+        patch(c.id) { it.copy(liked = target, likes = (it.likes + if (target) 1 else -1).coerceAtLeast(0)) }
+        scope.launch {
+            try {
+                AppGraph.repo.setLiked(c.id, target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                patch(c.id) { it.copy(liked = c.liked, likes = c.likes) }
+                error = e.message
+            }
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.75f).imePadding()) {
             Text(
-                "Yorumlar · ${compactCount(maxOf(reel.comments, comments?.size ?: 0))}",
+                "${compactCount(maxOf(reel.comments, comments?.size ?: 0))} yorum",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
             )
@@ -91,43 +122,48 @@ fun CommentsSheet(reel: Reel, onDismiss: () -> Unit, onAdded: () -> Unit) {
                     )
                     else -> LazyColumn(
                         state = listState,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                        contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        items(list, key = { it.id }) { CommentRow(it) }
+                        items(list, key = { it.id }) { c ->
+                            CommentRow(
+                                c,
+                                onProfile = { onProfile(c.author) },
+                                onLike = { toggleLike(c) },
+                                onReply = {
+                                    val t = "@${c.author} "
+                                    text = TextFieldValue(t, TextRange(t.length))
+                                    runCatching { focus.requestFocus() }
+                                },
+                                onTag = { tag -> onDismiss(); nav.tag(tag) },
+                                onMention = onProfile,
+                            )
+                        }
                     }
                 }
             }
             if (error != null && !comments.isNullOrEmpty()) {
-                Text(
-                    error!!,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
             }
-            Row(
-                Modifier.fillMaxWidth().padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.take(2000) },
+                    onValueChange = { if (it.text.length <= 2000) text = it },
                     placeholder = { Text("Yorum yaz…") },
                     maxLines = 4,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
                 )
                 IconButton(
-                    enabled = text.isNotBlank() && !sending,
+                    enabled = text.text.isNotBlank() && !sending,
                     onClick = {
                         sending = true
                         error = null
                         scope.launch {
                             try {
-                                val c = AppGraph.repo.addComment(reel.id, text.trim())
+                                val c = AppGraph.repo.addComment(reel.id, text.text.trim())
                                 val updated = comments.orEmpty() + c
                                 comments = updated
-                                text = ""
+                                text = TextFieldValue("")
                                 onAdded()
                                 listState.animateScrollToItem(updated.lastIndex)
                             } catch (e: CancellationException) {
@@ -149,20 +185,51 @@ fun CommentsSheet(reel: Reel, onDismiss: () -> Unit, onAdded: () -> Unit) {
 }
 
 @Composable
-private fun CommentRow(c: Comment) {
+private fun CommentRow(
+    c: Comment,
+    onProfile: () -> Unit,
+    onLike: () -> Unit,
+    onReply: () -> Unit,
+    onTag: (String) -> Unit,
+    onMention: (String) -> Unit,
+) {
     Row {
-        AsyncImage(
-            model = c.avatarUrl,
-            contentDescription = null,
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.DarkGray),
-        )
+        Avatar(c.avatarUrl, 34.dp, Modifier.clickable(onClick = onProfile))
         Spacer(Modifier.width(10.dp))
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("@${c.author}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text("  ${relativeTime(c.createdAt)}", color = Color.Gray, fontSize = 12.sp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                "@${c.author}",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = Color.Gray,
+                modifier = Modifier.clickable(onClick = onProfile),
+            )
+            RichText(
+                c.body,
+                onTag = onTag,
+                onMention = onMention,
+                style = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
+                linkColor = Pink,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
+                Text(relativeTime(c.createdAt), color = Color.Gray, fontSize = 12.sp)
+                Text(
+                    "Yanıtla",
+                    color = Color.Gray,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(onClick = onReply),
+                )
             }
-            Text(c.body, fontSize = 14.sp)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onLike)) {
+            Icon(
+                if (c.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                "Beğen",
+                tint = if (c.liked) Pink else Color.Gray,
+                modifier = Modifier.size(18.dp),
+            )
+            if (c.likes > 0) Text(compactCount(c.likes), color = Color.Gray, fontSize = 11.sp)
         }
     }
 }

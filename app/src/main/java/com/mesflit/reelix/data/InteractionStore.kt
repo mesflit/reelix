@@ -60,6 +60,16 @@ class InteractionStore(context: Context) {
         save()
     }
 
+    /** "İlgilenmiyorum": bu gönderi ve yazarı belirgin şekilde geriye düşer. */
+    @Synchronized
+    fun recordNotInterested(id: String, author: String) {
+        val e = entries.getOrPut(id) { Entry(author) }
+        e.skips += 3
+        e.bestRatio = 0f
+        e.lastSeen = System.currentTimeMillis()
+        save()
+    }
+
     /** Her gönderinin kullanıcı için ne kadar "olumlu" olduğu. */
     private fun signal(e: Entry): Float {
         var s = 0f

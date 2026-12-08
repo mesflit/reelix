@@ -2,9 +2,12 @@ package com.mesflit.reelix.data
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-/** Akış reposundaki Discussions'ı reel olarak okur/yazar. */
+private const val D = '$'
+
+/** Akış reposundaki Discussions'ı reel olarak okur/yazar; profil, takip ve arama işlemleri. */
 class ReelRepository(
     private val api: GitHubApi,
     feedRepo: String,
@@ -12,12 +15,26 @@ class ReelRepository(
 ) {
     val owner = feedRepo.substringBefore('/')
     val name = feedRepo.substringAfter('/')
+    private val repoQualifier = "repo:$owner/$name"
 
     private var repoId: String? = null
     private var categoryId: String? = null
+    private var viewer: String? = null
     private val metaLock = Mutex()
 
     private data class Meta(val repoId: String, val categoryId: String)
+
+    private val reelFields = """
+        id number title body createdAt url
+        category { name }
+        author { login avatarUrl }
+        comments { totalCount }
+        reactionGroups { content viewerHasReacted reactors { totalCount } }
+    """.trimIndent()
+
+    fun reset() {
+        viewer = null
+    }
 
     private suspend fun meta(): Meta = metaLock.withLock {
         val r = repoId
@@ -26,8 +43,8 @@ class ReelRepository(
 
         val d = api.graphql(
             """
-            query(${'$'}owner: String!, ${'$'}name: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}name) {
+            query(${D}owner: String!, ${D}name: String!) {
+              repository(owner: ${D}owner, name: ${D}name) {
                 id
                 hasDiscussionsEnabled
                 discussionCategories(first: 50) { nodes { id name slug } }
@@ -52,21 +69,24 @@ class ReelRepository(
         meta
     }
 
+    suspend fun viewerLogin(): String {
+        viewer?.let { return it }
+        val d = api.graphql("query { viewer { login } }")
+        return d.obj("viewer")?.str("login")!!.also { viewer = it }
+    }
+
+    // ------------------------------------------------------------------ akış
+
     suspend fun feed(after: String?, pageSize: Int = 10): FeedPage {
         val m = meta()
         val d = api.graphql(
             """
-            query(${'$'}owner: String!, ${'$'}name: String!, ${'$'}cat: ID!, ${'$'}after: String, ${'$'}n: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}name) {
-                discussions(first: ${'$'}n, after: ${'$'}after, categoryId: ${'$'}cat,
+            query(${D}owner: String!, ${D}name: String!, ${D}cat: ID!, ${D}after: String, ${D}n: Int!) {
+              repository(owner: ${D}owner, name: ${D}name) {
+                discussions(first: ${D}n, after: ${D}after, categoryId: ${D}cat,
                             orderBy: { field: CREATED_AT, direction: DESC }) {
                   pageInfo { hasNextPage endCursor }
-                  nodes {
-                    id number title body createdAt url
-                    author { login avatarUrl }
-                    comments { totalCount }
-                    reactionGroups { content viewerHasReacted reactors { totalCount } }
-                  }
+                  nodes { $reelFields }
                 }
               }
             }
@@ -93,6 +113,7 @@ class ReelRepository(
             title = n.str("title").orEmpty(),
             caption = ReelFormat.caption(body).ifBlank { n.str("title").orEmpty() },
             videoUrl = ReelFormat.extractVideo(body),
+            thumbUrl = ReelFormat.extractThumb(body),
             url = n.str("url").orEmpty(),
             author = author?.str("login") ?: "ghost",
             avatarUrl = author?.str("avatarUrl"),
@@ -103,28 +124,130 @@ class ReelRepository(
         )
     }
 
+    private fun inCategory(n: JsonObject) =
+        n.obj("category")?.str("name")?.equals(categoryName, ignoreCase = true) != false
+
+    // ------------------------------------------------------------------ arama
+
+    private suspend fun searchDiscussions(query: String, first: Int, extra: String = ""): JsonArray? {
+        val d = api.graphql(
+            """
+            query(${D}q: String!, ${D}n: Int!) {
+              search(type: DISCUSSION, query: ${D}q, first: ${D}n) {
+                nodes { ... on Discussion { $reelFields $extra } }
+              }
+            }
+            """.trimIndent(),
+            mapOf("q" to "$repoQualifier $query", "n" to first),
+        )
+        return d.obj("search")?.arr("nodes")
+    }
+
+    /** Metin veya #etiket ile reel arama. */
+    suspend fun searchReels(text: String): List<Reel> {
+        val q = text.trim()
+        val tag = q.removePrefix("#").takeIf { q.startsWith("#") }?.lowercase()
+        val nodes = searchDiscussions((tag ?: q).replace("\"", ""), 50)
+        return nodes.objects().filter(::inCategory).map(::parseReel)
+            .filter { tag == null || tag in ReelFormat.hashtags(it.caption) }
+    }
+
+    suspend fun userReels(login: String): List<Reel> =
+        searchDiscussions("author:$login sort:created-desc", 60)
+            .objects().filter(::inCategory).map(::parseReel)
+            .sortedByDescending { it.createdAt }
+
+    suspend fun searchUsers(text: String): List<UserHit> {
+        val d = api.graphql(
+            """
+            query(${D}q: String!) {
+              search(type: USER, query: ${D}q, first: 25) {
+                nodes { ... on User { login name avatarUrl } }
+              }
+            }
+            """.trimIndent(),
+            mapOf("q" to text.trim().removePrefix("@")),
+        )
+        return d.obj("search")?.arr("nodes").objects()
+            .mapNotNull { u -> u.str("login")?.let { UserHit(it, u.str("name"), u.str("avatarUrl")) } }
+    }
+
+    // ------------------------------------------------------------------ profil & takip
+
+    suspend fun profile(login: String): Profile {
+        val d = api.graphql(
+            """
+            query(${D}login: String!) {
+              user(login: ${D}login) {
+                login name avatarUrl bio url
+                followers { totalCount }
+                following { totalCount }
+                viewerIsFollowing isViewer
+              }
+            }
+            """.trimIndent(),
+            mapOf("login" to login),
+        )
+        val u = d.obj("user") ?: throw ApiException(404, "@$login bulunamadı")
+        return Profile(
+            login = u.str("login")!!,
+            name = u.str("name")?.takeIf { it.isNotBlank() },
+            avatarUrl = u.str("avatarUrl"),
+            bio = u.str("bio")?.takeIf { it.isNotBlank() },
+            url = u.str("url").orEmpty(),
+            followers = u.obj("followers")?.int("totalCount") ?: 0,
+            following = u.obj("following")?.int("totalCount") ?: 0,
+            viewerIsFollowing = u.bool("viewerIsFollowing") == true,
+            isViewer = u.bool("isViewer") == true,
+        )
+    }
+
+    /** Gerçek GitHub takibi (user:follow izni gerekir). */
+    suspend fun setFollowing(login: String, follow: Boolean) {
+        val res = api.rest(if (follow) "PUT" else "DELETE", "/user/following/$login")
+        if (res.code == 404 || res.code == 403) {
+            throw ApiException(res.code, "Takip izni yok. Çıkış yapıp tekrar \"GitHub ile giriş\" yap.")
+        }
+        api.throwIfFailed(res, "Takip işlemi başarısız")
+    }
+
+    suspend fun followingLogins(): Set<String> {
+        val out = HashSet<String>()
+        for (page in 1..5) {
+            val res = api.rest("GET", "/user/following?per_page=100&page=$page")
+            api.throwIfFailed(res, "Takip listesi alınamadı")
+            val arr = res.body as? JsonArray ?: break
+            arr.objects().mapNotNullTo(out) { it.str("login") }
+            if (arr.size < 100) break
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ etkileşim
+
     suspend fun setLiked(subjectId: String, liked: Boolean) {
         val mutation = if (liked) "addReaction" else "removeReaction"
         api.graphql(
             """
-            mutation(${'$'}id: ID!) {
-              $mutation(input: { subjectId: ${'$'}id, content: HEART }) { reaction { content } }
+            mutation(${D}id: ID!) {
+              $mutation(input: { subjectId: ${D}id, content: HEART }) { reaction { content } }
             }
             """.trimIndent(),
             mapOf("id" to subjectId),
         )
     }
 
+    private val commentFields = """
+        id body createdAt author { login avatarUrl }
+        reactionGroups { content viewerHasReacted reactors { totalCount } }
+    """.trimIndent()
+
     suspend fun comments(discussionId: String): List<Comment> {
         val d = api.graphql(
             """
-            query(${'$'}id: ID!) {
-              node(id: ${'$'}id) {
-                ... on Discussion {
-                  comments(last: 50) {
-                    nodes { id body createdAt author { login avatarUrl } }
-                  }
-                }
+            query(${D}id: ID!) {
+              node(id: ${D}id) {
+                ... on Discussion { comments(last: 60) { nodes { $commentFields } } }
               }
             }
             """.trimIndent(),
@@ -136,9 +259,9 @@ class ReelRepository(
     suspend fun addComment(discussionId: String, body: String): Comment {
         val d = api.graphql(
             """
-            mutation(${'$'}id: ID!, ${'$'}body: String!) {
-              addDiscussionComment(input: { discussionId: ${'$'}id, body: ${'$'}body }) {
-                comment { id body createdAt author { login avatarUrl } }
+            mutation(${D}id: ID!, ${D}body: String!) {
+              addDiscussionComment(input: { discussionId: ${D}id, body: ${D}body }) {
+                comment { $commentFields }
               }
             }
             """.trimIndent(),
@@ -149,22 +272,69 @@ class ReelRepository(
         return parseComment(c)
     }
 
-    private fun parseComment(c: JsonObject) = Comment(
-        id = c.str("id")!!,
-        author = c.obj("author")?.str("login") ?: "ghost",
-        avatarUrl = c.obj("author")?.str("avatarUrl"),
-        body = c.str("body").orEmpty(),
-        createdAt = c.str("createdAt").orEmpty(),
-    )
+    private fun parseComment(c: JsonObject): Comment {
+        val heart = c.arr("reactionGroups").objects().firstOrNull { it.str("content") == "HEART" }
+        return Comment(
+            id = c.str("id")!!,
+            author = c.obj("author")?.str("login") ?: "ghost",
+            avatarUrl = c.obj("author")?.str("avatarUrl"),
+            body = c.str("body").orEmpty(),
+            createdAt = c.str("createdAt").orEmpty(),
+            likes = heart?.obj("reactors")?.int("totalCount") ?: 0,
+            liked = heart?.bool("viewerHasReacted") == true,
+        )
+    }
+
+    /** Reellerine gelen son beğeni ve yorumlar. */
+    suspend fun activity(): List<Activity> {
+        val me = viewerLogin()
+        val nodes = searchDiscussions(
+            "author:$me sort:updated-desc", 20,
+            extra = """
+                recentComments: comments(last: 8) { nodes { body createdAt author { login avatarUrl } } }
+                recentReactions: reactions(last: 15) { nodes { content createdAt user { login avatarUrl } } }
+            """.trimIndent(),
+        )
+        val out = ArrayList<Activity>()
+        for (n in nodes.objects().filter(::inCategory)) {
+            val reel = parseReel(n)
+            n.obj("recentComments")?.arr("nodes").objects().forEach { c ->
+                val who = c.obj("author")?.str("login") ?: return@forEach
+                if (who.equals(me, true)) return@forEach
+                out += Activity(
+                    Activity.Kind.COMMENT, who, c.obj("author")?.str("avatarUrl"),
+                    "yorum yaptı: " + c.str("body").orEmpty().take(120),
+                    c.str("createdAt").orEmpty(), reel,
+                )
+            }
+            n.obj("recentReactions")?.arr("nodes").objects().forEach { r ->
+                val who = r.obj("user")?.str("login") ?: return@forEach
+                if (who.equals(me, true)) return@forEach
+                val content = r.str("content")
+                out += Activity(
+                    if (content == "HEART") Activity.Kind.LIKE else Activity.Kind.REACTION,
+                    who, r.obj("user")?.str("avatarUrl"),
+                    if (content == "HEART") "reelini beğendi" else "reeline tepki verdi ${emoji(content)}",
+                    r.str("createdAt").orEmpty(), reel,
+                )
+            }
+        }
+        return out.sortedByDescending { it.createdAt }
+    }
+
+    private fun emoji(c: String?) = when (c) {
+        "THUMBS_UP" -> "👍"; "THUMBS_DOWN" -> "👎"; "LAUGH" -> "😄"; "HOORAY" -> "🎉"
+        "CONFUSED" -> "😕"; "ROCKET" -> "🚀"; "EYES" -> "👀"; else -> "❤️"
+    }
 
     /** Yeni reel Discussion'ı açar, URL'sini döner. */
-    suspend fun createReel(caption: String, videoUrl: String, login: String): String {
+    suspend fun createReel(caption: String, videoUrl: String, thumbUrl: String?, login: String): String {
         val m = meta()
         val d = api.graphql(
             """
-            mutation(${'$'}repo: ID!, ${'$'}cat: ID!, ${'$'}title: String!, ${'$'}body: String!) {
-              createDiscussion(input: { repositoryId: ${'$'}repo, categoryId: ${'$'}cat,
-                                        title: ${'$'}title, body: ${'$'}body }) {
+            mutation(${D}repo: ID!, ${D}cat: ID!, ${D}title: String!, ${D}body: String!) {
+              createDiscussion(input: { repositoryId: ${D}repo, categoryId: ${D}cat,
+                                        title: ${D}title, body: ${D}body }) {
                 discussion { url }
               }
             }
@@ -173,7 +343,7 @@ class ReelRepository(
                 "repo" to m.repoId,
                 "cat" to m.categoryId,
                 "title" to ReelFormat.title(caption, login),
-                "body" to ReelFormat.body(caption, videoUrl),
+                "body" to ReelFormat.body(caption, videoUrl, thumbUrl),
             ),
         )
         return d.obj("createDiscussion")?.obj("discussion")?.str("url").orEmpty()

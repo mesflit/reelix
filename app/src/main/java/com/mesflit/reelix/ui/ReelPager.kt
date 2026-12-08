@@ -1,0 +1,580 @@
+package com.mesflit.reelix.ui
+
+import android.content.Intent
+import android.os.SystemClock
+import android.view.ViewGroup
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.mesflit.reelix.data.AppGraph
+import com.mesflit.reelix.data.Reel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+/** Ses tercihi tüm ekranlarda ortak. */
+object PlayerPrefs {
+    var muted by mutableStateOf(false)
+}
+
+/** Reel üzerindeki sunucu işlemleri (iyimser güncelleme + hata olursa geri al). */
+object ReelOps {
+    private val scope = MainScope()
+
+    fun toggleLike(reel: Reel, patch: (String, (Reel) -> Reel) -> Unit) {
+        val target = !reel.liked
+        patch(reel.id) { it.copy(liked = target, likes = (it.likes + if (target) 1 else -1).coerceAtLeast(0)) }
+        AppGraph.interactions.recordLike(reel.id, reel.author, target)
+        scope.launch {
+            try {
+                AppGraph.repo.setLiked(reel.id, target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                patch(reel.id) { it.copy(liked = reel.liked, likes = reel.likes) }
+                AppGraph.interactions.recordLike(reel.id, reel.author, reel.liked)
+                AppGraph.social.message(e.message ?: "Beğenilemedi")
+            }
+        }
+    }
+
+    fun commentAdded(reel: Reel, patch: (String, (Reel) -> Reel) -> Unit) {
+        patch(reel.id) { it.copy(comments = it.comments + 1) }
+        AppGraph.interactions.recordComment(reel.id, reel.author)
+    }
+
+    fun notInterested(reel: Reel, remove: (String) -> Unit) {
+        AppGraph.interactions.recordNotInterested(reel.id, reel.author)
+        remove(reel.id)
+        AppGraph.social.message("Bunun gibi daha az göstereceğiz")
+    }
+}
+
+/**
+ * Dikey kaydırmalı reel oynatıcı. Akış, profil, keşfet ve kaydedilenler hepsi bunu kullanır.
+ */
+@Composable
+fun ReelPager(
+    reels: List<Reel>,
+    onPatch: (String, (Reel) -> Reel) -> Unit,
+    onRemove: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    initialPage: Int = 0,
+    resetKey: Any? = null,
+    onPageSettled: (Int) -> Unit = {},
+    onNearEnd: () -> Unit = {},
+    overlay: @Composable BoxScope.() -> Unit = {},
+) {
+    val context = LocalContext.current
+    val nav = LocalNav.current
+    val social = AppGraph.social
+    val me by social.me.collectAsState()
+    val following by social.following.collectAsState()
+    val saved by social.saved.items.collectAsState()
+    val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
+
+    val player = remember {
+        ExoPlayer.Builder(context).build().apply { repeatMode = Player.REPEAT_MODE_ONE }
+    }
+    var paused by remember { mutableStateOf(false) }
+    val pausedNow by rememberUpdatedState(paused)
+    val muted = PlayerPrefs.muted
+    LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
+
+    var videoAspect by remember { mutableStateOf<Float?>(null) }
+    DisposableEffect(player) {
+        val l = object : Player.Listener {
+            override fun onVideoSizeChanged(size: VideoSize) {
+                videoAspect = size.displayAspect()
+            }
+        }
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_PAUSE -> player.pause()
+                Lifecycle.Event.ON_RESUME -> if (!pausedNow) player.play()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose {
+            lifecycle.removeObserver(obs)
+            player.release()
+        }
+    }
+
+    val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, (reels.size - 1).coerceAtLeast(0))) { reels.size }
+    val current = reels.getOrNull(pager.settledPage)
+    var commentsFor by remember { mutableStateOf<Reel?>(null) }
+
+    LaunchedEffect(resetKey) {
+        if (resetKey != null && reels.isNotEmpty() && pager.currentPage != 0) pager.scrollToPage(0)
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.distinctUntilChanged().collect { onPageSettled(it) }
+    }
+    LaunchedEffect(pager.settledPage, reels.size) {
+        if (reels.isNotEmpty() && pager.settledPage >= reels.size - 3) onNearEnd()
+    }
+
+    // İzleme süresi takibi (algoritma için)
+    val watching = remember { object { var reel: Reel? = null; var since = 0L } }
+    fun flushView() {
+        val r = watching.reel ?: return
+        val elapsed = SystemClock.elapsedRealtime() - watching.since
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+        AppGraph.interactions.recordView(r.id, r.author, elapsed, duration)
+        watching.reel = null
+    }
+    DisposableEffect(Unit) { onDispose { flushView() } }
+
+    LaunchedEffect(current?.id, current?.videoUrl) {
+        flushView()
+        watching.reel = current
+        watching.since = SystemClock.elapsedRealtime()
+        paused = false
+        videoAspect = null
+        val url = current?.videoUrl
+        if (url == null) {
+            player.stop()
+            player.clearMediaItems()
+        } else {
+            player.setMediaItem(MediaItem.fromUri(url))
+            player.prepare()
+            player.play()
+        }
+    }
+
+    var progress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(current?.id) {
+        progress = 0f
+        while (true) {
+            val d = player.duration
+            if (d != C.TIME_UNSET && d > 0) progress = player.currentPosition.toFloat() / d
+            delay(100)
+        }
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
+        val screenAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 9f / 16f
+        // Ekrana yakın oranlı videolar (≤%20 kırpma) doldurur, diğerleri kırpılmadan sığar
+        val fill = videoAspect?.let { va ->
+            1f - minOf(va, screenAspect) / maxOf(va, screenAspect) <= 0.20f
+        } ?: false
+
+        VerticalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize(),
+            key = { i -> reels.getOrNull(i)?.id ?: i },
+        ) { page ->
+            val reel = reels.getOrNull(page) ?: return@VerticalPager
+            val active = page == pager.settledPage
+            val share = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "@${reel.author} Reelix'te: ${reel.url}")
+                }
+                context.startActivity(Intent.createChooser(send, "Paylaş"))
+            }
+            ReelPage(
+                reel = reel,
+                active = active,
+                player = player,
+                fill = fill,
+                paused = paused && active,
+                progress = if (active) progress else 0f,
+                isMe = me != null && reel.author.equals(me, ignoreCase = true),
+                following = following.any { it.equals(reel.author, ignoreCase = true) },
+                saved = reel.id in savedIds,
+                actions = ReelPageActions(
+                    togglePause = {
+                        paused = !paused
+                        if (paused) player.pause() else player.play()
+                    },
+                    seek = { f ->
+                        val d = player.duration
+                        if (d != C.TIME_UNSET && d > 0) player.seekTo((f * d).toLong())
+                    },
+                    like = { ReelOps.toggleLike(reel, onPatch) },
+                    doubleTapLike = { if (!reel.liked) ReelOps.toggleLike(reel, onPatch) },
+                    comments = { commentsFor = reel },
+                    share = share,
+                    save = { social.toggleSave(reel) },
+                    follow = { social.toggleFollow(reel.author) },
+                    profile = { nav.profile(it) },
+                    tag = { nav.tag(it) },
+                    mute = { PlayerPrefs.muted = !PlayerPrefs.muted },
+                    notInterested = { ReelOps.notInterested(reel, onRemove) },
+                    download = { downloadReel(context, reel) },
+                    copyLink = { copyLink(context, reel) },
+                ),
+            )
+        }
+        overlay()
+    }
+
+    commentsFor?.let { reel ->
+        CommentsSheet(
+            reel = reel,
+            onDismiss = { commentsFor = null },
+            onAdded = { ReelOps.commentAdded(reel, onPatch) },
+            onProfile = { login ->
+                commentsFor = null
+                nav.profile(login)
+            },
+        )
+    }
+}
+
+class ReelPageActions(
+    val togglePause: () -> Unit,
+    val seek: (Float) -> Unit,
+    val like: () -> Unit,
+    val doubleTapLike: () -> Unit,
+    val comments: () -> Unit,
+    val share: () -> Unit,
+    val save: () -> Unit,
+    val follow: () -> Unit,
+    val profile: (String) -> Unit,
+    val tag: (String) -> Unit,
+    val mute: () -> Unit,
+    val notInterested: () -> Unit,
+    val download: () -> Unit,
+    val copyLink: () -> Unit,
+)
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun ReelPage(
+    reel: Reel,
+    active: Boolean,
+    player: ExoPlayer,
+    fill: Boolean,
+    paused: Boolean,
+    progress: Float,
+    isMe: Boolean,
+    following: Boolean,
+    saved: Boolean,
+    actions: ReelPageActions,
+) {
+    var burst by remember { mutableStateOf(false) }
+    LaunchedEffect(burst) {
+        if (burst) {
+            delay(700)
+            burst = false
+        }
+    }
+    var expanded by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val uri = LocalUriHandler.current
+
+    Box(Modifier.fillMaxSize()) {
+        if (reel.videoUrl != null) {
+            AndroidView(
+                factory = { c ->
+                    PlayerView(c).apply {
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+                    }
+                },
+                update = { view ->
+                    view.player = if (active) player else null
+                    val mode = if (active && fill) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    if (view.resizeMode != mode) view.resizeMode = mode
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Column(
+                Modifier.align(Alignment.Center).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Bu gönderide video bulunamadı", color = Color.White.copy(alpha = 0.7f))
+                TextButton(onClick = { uri.openUri(reel.url) }) { Text("GitHub'da aç") }
+            }
+        }
+
+        // Dokunma katmanı: tek = duraklat, çift = beğen
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(reel.id) {
+                    detectTapGestures(
+                        onTap = { actions.togglePause() },
+                        onDoubleTap = {
+                            burst = true
+                            actions.doubleTapLike()
+                        },
+                    )
+                },
+        )
+
+        if (paused) {
+            Icon(
+                Icons.Filled.PlayArrow, null,
+                tint = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.Center).size(88.dp),
+            )
+        }
+        AnimatedVisibility(
+            visible = burst,
+            enter = scaleIn() + fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Icon(Icons.Filled.Favorite, null, tint = Pink, modifier = Modifier.size(120.dp))
+        }
+
+        // Ses düğmesi (sağ üst, sekmelerin altında)
+        IconButton(
+            onClick = actions.mute,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 96.dp, end = 8.dp)
+                .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                .size(38.dp),
+        ) {
+            Icon(
+                if (PlayerPrefs.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                "Ses", tint = Color.White, modifier = Modifier.size(20.dp),
+            )
+        }
+
+        // Alt bilgi: yazar + açıklama
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+                .padding(start = 14.dp, end = 80.dp, top = 64.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "@${reel.author}",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    modifier = Modifier.clickable { actions.profile(reel.author) },
+                )
+                Text("  ·  ${relativeTime(reel.createdAt)}", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                if (!isMe) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        if (following) "Takiptesin" else "Takip et",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                            .clickable(onClick = actions.follow)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            if (reel.caption.isNotBlank()) {
+                RichText(
+                    reel.caption,
+                    onTag = actions.tag,
+                    onMention = actions.profile,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    style = TextStyle(color = Color.White, fontSize = 15.sp),
+                )
+                if (reel.caption.length > 90 || reel.caption.count { it == '\n' } >= 2) {
+                    Text(
+                        if (expanded) "daha az" else "devamı",
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.clickable { expanded = !expanded },
+                    )
+                }
+            }
+        }
+
+        // Sağ aksiyon sütunu
+        Column(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 6.dp, bottom = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // Avatar + takip rozeti
+            Box(Modifier.padding(bottom = 8.dp)) {
+                Avatar(
+                    reel.avatarUrl, 46.dp,
+                    Modifier
+                        .border(2.dp, Color.White, CircleShape)
+                        .clickable { actions.profile(reel.author) },
+                )
+                if (!isMe && !following) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .offset(y = 9.dp)
+                            .size(20.dp)
+                            .background(Pink, CircleShape)
+                            .clickable(onClick = actions.follow),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Filled.Add, "Takip et", tint = Color.White, modifier = Modifier.size(14.dp)) }
+                }
+            }
+            ActionButton(
+                if (reel.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                compactCount(reel.likes),
+                tint = if (reel.liked) Pink else Color.White,
+                onClick = actions.like,
+            )
+            ActionButton(Icons.Outlined.ChatBubbleOutline, compactCount(reel.comments), onClick = actions.comments)
+            ActionButton(
+                if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                if (saved) "Kayıtlı" else "Kaydet",
+                tint = if (saved) Color(0xFFFFC83D) else Color.White,
+                onClick = actions.save,
+            )
+            ActionButton(Icons.Outlined.Share, "Paylaş", onClick = actions.share)
+            Box {
+                ActionButton(Icons.Filled.MoreHoriz, "", onClick = { menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    MenuItem("Videoyu indir", Icons.Filled.Download) { menu = false; actions.download() }
+                    MenuItem("Linki kopyala", Icons.Filled.Link) { menu = false; actions.copyLink() }
+                    MenuItem("GitHub'da aç", Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
+                    if (!isMe) {
+                        MenuItem("İlgilenmiyorum", Icons.Filled.VisibilityOff) { menu = false; actions.notInterested() }
+                    }
+                }
+            }
+        }
+
+        if (active && reel.videoUrl != null) {
+            SeekBar(progress, actions.seek, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Composable
+private fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(text) }, leadingIcon = { Icon(icon, null) }, onClick = onClick)
+}
+
+@Composable
+private fun ActionButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color = Color.White,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(32.dp))
+        }
+        if (label.isNotEmpty()) {
+            Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Ekranda görünecek en/boy oranı: piksel oranı ve döndürme dahil. */
+private fun VideoSize.displayAspect(): Float? {
+    if (width <= 0 || height <= 0) return null
+    @Suppress("DEPRECATION")
+    val rotated = unappliedRotationDegrees == 90 || unappliedRotationDegrees == 270
+    val w = width * pixelWidthHeightRatio
+    val h = height.toFloat()
+    return if (rotated) h / w else w / h
+}

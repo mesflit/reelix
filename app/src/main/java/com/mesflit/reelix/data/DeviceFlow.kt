@@ -15,7 +15,7 @@ import okhttp3.Request
  * sayfasında bu kodu girer, uygulama da onaylanana kadar bekler.
  */
 object DeviceFlow {
-    const val SCOPE = "public_repo read:user"
+    const val SCOPE = "public_repo read:user user:follow"
 
     data class Code(
         val deviceCode: String,

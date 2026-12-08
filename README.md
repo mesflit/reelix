@@ -16,9 +16,27 @@ GitHub Discussions tabanlı, dikey kaydırmalı kısa video (reels) uygulaması.
 - Discussion gövdesinde video linki ve `<!-- reel:URL -->` işareti bulunur.
 - GitHub web arayüzünden video eklenerek açılan Discussion'lar da akışta görünür (`user-attachments` linkleri ve `.mp4/.webm/.mov` linkleri de tanınır).
 
+## Özellikler
+
+| Özellik | Nasıl çalışıyor |
+|---|---|
+| **Takip / takipçi** | Gerçek GitHub takibi (`user:follow` izni). Profillerde takipçi ve takip sayıları görünür |
+| **Takip akışı** | Ana sayfada "Takip" sekmesi, sadece takip ettiğin kişilerin reellerini gösterir |
+| **Profil** | Avatar, bio, reel / takip / takipçi / toplam beğeni sayıları ve reel ızgarası |
+| **Keşfet** | Popüler reeller ızgarası, gündemdeki #etiketler, reel ve hesap arama |
+| **#etiket ve @bahsetme** | Açıklamalarda ve yorumlarda tıklanabilir |
+| **Gelen kutusu** | Reellerine gelen beğeni, tepki ve yorumlar |
+| **Kaydedilenler** | Profilindeki yer imi sekmesi. Sadece bu cihazda tutulur, başkaları göremez |
+| **Yorumlar** | Yorum beğenme ve "Yanıtla" (@kullanıcı ile) |
+| **Oynatıcı** | Sessize alma, sürüklenebilir ilerleme çubuğu, çift dokunarak beğenme, dokunarak duraklatma |
+| **Menü** | Videoyu indirme, linki kopyalama, GitHub'da açma, "İlgilenmiyorum" |
+| **Yükleme** | Galeriden seçme veya kamerayla kaydetme, otomatik kapak resmi, etiket önerileri |
+
+GitHub'ın altyapısı yüzünden mümkün olmayan özellikler: özel mesaj (DM), hikâyeler, canlı yayın, izlenme sayısı, müzik kütüphanesi ve düet. Reel silme de yok, çünkü Discussion silme yetkisi sadece repo yöneticisinde.
+
 ## Akış ve "Senin için" algoritması
 
-Üstte iki sekme var: **Senin için** ve **Yeni**. "Yeni" sekmesi en yeni gönderiyi en üstte gösterir. "Senin için" sekmesi ise son 50 gönderiyi çeker ve cihazda sıralar. İzleme verisi telefonda kalır, hiçbir sunucuya gönderilmez.
+Üstte üç sekme var: **Takip**, **Senin için** ve **Yeni**. "Yeni" sekmesi en yeni gönderiyi en üstte gösterir. "Senin için" sekmesi ise son 50 gönderiyi çeker ve cihazda sıralar. İzleme verisi telefonda kalır, hiçbir sunucuya gönderilmez.
 
 ```
 puan = (1 + etkileşim + tazelik + yazar ilgisi + keşif) × görülme cezası
