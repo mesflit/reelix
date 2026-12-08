@@ -36,7 +36,7 @@ Bu klasörü bir repoya (örn. `mesflit/reelix`) yükle, sonra **Settings → Se
 
 | Değişken | Örnek | Varsayılan |
 |---|---|---|
-| `OAUTH_CLIENT_ID` | `Ov23li...` | boş (sadece token ile giriş) |
+| `OAUTH_CLIENT_ID` | `Ov23li...` | `Ov23liXZYeKLBuAxKqcJ` (Reelix OAuth App) |
 | `REELS_FEED_REPO` | `mesflit/reelix-feed` | `mesflit/reelix-feed` |
 | `REELS_FEED_CATEGORY` | `Reels` | `Reels` |
 

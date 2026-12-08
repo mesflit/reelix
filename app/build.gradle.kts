@@ -21,7 +21,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        buildConfigField("String", "OAUTH_CLIENT_ID", "\"${cfg("OAUTH_CLIENT_ID", "")}\"")
+        buildConfigField("String", "OAUTH_CLIENT_ID", "\"${cfg("OAUTH_CLIENT_ID", "Ov23liXZYeKLBuAxKqcJ")}\"")
         buildConfigField("String", "FEED_REPO", "\"${cfg("REELS_FEED_REPO", "mesflit/reelix-feed")}\"")
         buildConfigField("String", "FEED_CATEGORY", "\"${cfg("REELS_FEED_CATEGORY", "Reels")}\"")
     }
