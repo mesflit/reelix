@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mesflit.reelix.BuildConfig
+import com.mesflit.reelix.R
+import com.mesflit.reelix.data.appError
 import com.mesflit.reelix.data.Activity
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.DeviceFlow
@@ -20,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private fun Throwable.userMessage() = message ?: "Bilinmeyen hata"
 
 // ---------------------------------------------------------------- Giriş
 
@@ -28,7 +29,7 @@ data class LoginState(
     val userCode: String? = null,
     val verificationUri: String? = null,
     val busy: Boolean = false,
-    val error: String? = null,
+    val error: Throwable? = null,
 )
 
 class LoginViewModel : ViewModel() {
@@ -52,7 +53,7 @@ class LoginViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = LoginState(error = e.userMessage())
+                _state.value = LoginState(error = e)
             }
         }
     }
@@ -65,12 +66,12 @@ class LoginViewModel : ViewModel() {
             _state.value = LoginState(busy = true)
             try {
                 val res = AppGraph.api.rest("GET", "/user", tokenOverride = t)
-                AppGraph.api.throwIfFailed(res, "Token doğrulanamadı")
+                AppGraph.api.throwIfFailed(res, R.string.err_token_invalid)
                 AppGraph.tokens.set(t)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = LoginState(error = e.userMessage())
+                _state.value = LoginState(error = e)
             }
         }
     }
@@ -88,7 +89,7 @@ enum class FeedMode { FOLLOWING, FOR_YOU, LATEST }
 data class FeedState(
     val reels: List<Reel> = emptyList(),
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: Throwable? = null,
     val cursor: String? = null,
     val hasNext: Boolean = true,
     val mode: FeedMode = FeedMode.FOR_YOU,
@@ -155,7 +156,7 @@ class FeedViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.userMessage()) }
+                _state.update { it.copy(loading = false, error = e) }
             }
         }
     }
@@ -180,7 +181,7 @@ class FeedViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.userMessage()) }
+                _state.update { it.copy(loading = false, error = e) }
             }
         }
     }
@@ -197,7 +198,7 @@ data class ExploreState(
     val trending: List<Reel> = emptyList(),
     val tags: List<String> = emptyList(),
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: Throwable? = null,
 )
 
 class ExploreViewModel : ViewModel() {
@@ -220,7 +221,7 @@ class ExploreViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.userMessage()) }
+                _state.update { it.copy(loading = false, error = e) }
             }
         }
     }
@@ -231,7 +232,7 @@ class ExploreViewModel : ViewModel() {
 data class InboxState(
     val items: List<Activity> = emptyList(),
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: Throwable? = null,
     val loaded: Boolean = false,
 )
 
@@ -251,7 +252,7 @@ class InboxViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.userMessage(), loaded = true) }
+                _state.update { it.copy(loading = false, error = e, loaded = true) }
             }
         }
     }
@@ -264,10 +265,12 @@ data class UploadState(
     val info: String? = null,
     val caption: String = "",
     val progress: Float? = null,
-    val stage: String? = null,
-    val error: String? = null,
+    val stage: Stage? = null,
+    val error: Throwable? = null,
     val done: Boolean = false,
 )
+
+enum class Stage { PREPARING, UPLOADING, POSTING, DONE }
 
 class UploadViewModel(app: Application) : AndroidViewModel(app) {
     private val uploader = AppGraph.uploader(app)
@@ -276,13 +279,13 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
 
     fun pick(uri: Uri) {
         val i = uploader.info(uri)
-        val mb = if (i.size > 0) "%.1f MB".format(i.size / 1024f / 1024f) else "boyut bilinmiyor"
+        val mb = if (i.size > 0) String.format(java.util.Locale.ROOT, "%.1f MB", i.size / 1024f / 1024f) else "? MB"
         val tooBig = i.size > MediaUploader.MAX_BYTES
         _state.update {
             it.copy(
                 uri = uri,
                 info = "${i.name} · $mb",
-                error = if (tooBig) "Video en fazla ${MediaUploader.MAX_BYTES / 1024 / 1024} MB olabilir." else null,
+                error = if (tooBig) appError(400, R.string.err_video_too_big, MediaUploader.MAX_BYTES / 1024 / 1024) else null,
             )
         }
     }
@@ -299,19 +302,19 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
         val uri = s.uri ?: return
         if (s.progress != null) return
         viewModelScope.launch {
-            _state.update { it.copy(progress = 0f, stage = "Hazırlanıyor…", error = null) }
+            _state.update { it.copy(progress = 0f, stage = Stage.PREPARING, error = null) }
             try {
                 val login = uploader.login()
                 val up = uploader.upload(uri, login) { p ->
-                    _state.update { it.copy(progress = p * 0.95f, stage = "Video yükleniyor… %${(p * 100).toInt()}") }
+                    _state.update { it.copy(progress = p * 0.95f, stage = Stage.UPLOADING) }
                 }
-                _state.update { it.copy(progress = 0.97f, stage = "Gönderi oluşturuluyor…") }
+                _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
                 AppGraph.repo.createReel(s.caption, up.videoUrl, up.thumbUrl, login)
-                _state.update { it.copy(progress = 1f, stage = "Paylaşıldı!", done = true) }
+                _state.update { it.copy(progress = 1f, stage = Stage.DONE, done = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(progress = null, stage = null, error = e.userMessage()) }
+                _state.update { it.copy(progress = null, stage = null, error = e) }
             }
         }
     }

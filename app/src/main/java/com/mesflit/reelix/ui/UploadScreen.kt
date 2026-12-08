@@ -68,6 +68,10 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.mesflit.reelix.BuildConfig
 import com.mesflit.reelix.data.MediaUploader
+import com.mesflit.reelix.R
+import com.mesflit.reelix.data.ApiException
+import com.mesflit.reelix.data.userMessage
+import androidx.compose.ui.res.stringResource
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,10 +92,10 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
         val file = File(dir, "reel-${System.currentTimeMillis()}.mp4")
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         captureUri = uri
-        runCatching { camera.launch(uri) }.onFailure { toast(context, "Kamera açılamadı") }
+        runCatching { camera.launch(uri) }.onFailure { toast(context, context.getString(R.string.err_camera)) }
     }
     val tags by viewModel<ExploreViewModel>().state.collectAsState()
-    val suggestions = remember(tags.tags) { (tags.tags + listOf("reelix", "keşfet", "komik", "bilim", "oyun", "müzik")).distinct().take(10) }
+    val suggestions = remember(tags.tags) { (tags.tags + context.resources.getStringArray(R.array.default_tags).toList()).distinct().take(10) }
 
     LaunchedEffect(s.done) {
         if (s.done) {
@@ -103,10 +107,10 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Yeni reel") },
+                title = { Text(stringResource(R.string.new_reel)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !uploading) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                     }
                 },
             )
@@ -138,9 +142,9 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.VideoLibrary, null, modifier = Modifier.size(56.dp), tint = Pink)
-                        Text("Video seç", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                        Text(stringResource(R.string.pick_video), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                         Text(
-                            "En fazla ${MediaUploader.MAX_BYTES / 1024 / 1024} MB",
+                            stringResource(R.string.max_size, MediaUploader.MAX_BYTES / 1024 / 1024),
                             color = Color.Gray,
                             fontSize = 12.sp,
                         )
@@ -154,11 +158,11 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Filled.VideoLibrary, null, modifier = Modifier.size(18.dp))
-                    Text("  Galeri")
+                    Text("  " + stringResource(R.string.gallery))
                 }
                 OutlinedButton(onClick = ::openCamera, enabled = !uploading, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Videocam, null, modifier = Modifier.size(18.dp))
-                    Text("  Kaydet")
+                    Text("  " + stringResource(R.string.record))
                 }
             }
             s.info?.let {
@@ -168,10 +172,10 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
             OutlinedTextField(
                 value = s.caption,
                 onValueChange = vm::setCaption,
-                label = { Text("Açıklama") },
+                label = { Text(stringResource(R.string.caption)) },
                 minLines = 3,
                 enabled = !uploading,
-                supportingText = { Text("#etiket ve @kullanıcı kullanabilirsin · ${s.caption.length}/1000") },
+                supportingText = { Text(stringResource(R.string.caption_hint, s.caption.length)) },
                 modifier = Modifier.fillMaxWidth(),
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,21 +186,28 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
 
             s.progress?.let { p ->
                 LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-                Text(s.stage.orEmpty(), fontSize = 13.sp)
+                Text(
+                    when (s.stage) {
+                        Stage.PREPARING -> stringResource(R.string.stage_preparing)
+                        Stage.UPLOADING -> stringResource(R.string.stage_uploading, (p / 0.95f * 100).toInt().coerceAtMost(100))
+                        Stage.POSTING -> stringResource(R.string.stage_posting)
+                        Stage.DONE -> stringResource(R.string.stage_done)
+                        null -> ""
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
-            s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            s.error?.let { ErrorCard(it.userMessage(context), it.isOffline()) }
 
             Button(
                 onClick = vm::upload,
-                enabled = s.uri != null && !uploading && s.error?.contains("MB") != true,
+                enabled = s.uri != null && !uploading && (s.error as? ApiException)?.res != R.string.err_video_too_big,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text("Paylaş", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.share_reel), fontWeight = FontWeight.SemiBold) }
 
             Text(
-                "Video, GitHub hesabında otomatik açılan herkese açık “${MediaUploader.MEDIA_REPO}” reposuna " +
-                    "Release dosyası olarak yüklenir; ${BuildConfig.FEED_REPO} reposunda da bir Discussion açılır. " +
-                    "Paylaşılan her şey herkese açıktır.",
-                color = Color.Gray,
+                stringResource(R.string.upload_notice, MediaUploader.MEDIA_REPO, BuildConfig.FEED_REPO),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
         }

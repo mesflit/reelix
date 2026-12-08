@@ -1,0 +1,56 @@
+package com.mesflit.reelix.data
+
+import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Görünüm ve dil ayarları. */
+class SettingsStore(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    private val _theme = MutableStateFlow(
+        runCatching { ThemeMode.valueOf(prefs.getString("theme", null)!!) }.getOrDefault(ThemeMode.SYSTEM),
+    )
+    val theme: StateFlow<ThemeMode> = _theme
+
+    private val _dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic", true))
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor
+
+    fun setTheme(mode: ThemeMode) {
+        prefs.edit().putString("theme", mode.name).apply()
+        _theme.value = mode
+    }
+
+    fun setDynamicColor(on: Boolean) {
+        prefs.edit().putBoolean("dynamic", on).apply()
+        _dynamicColor.value = on
+    }
+
+    /** Seçili dil etiketi ("" = sistem dili). */
+    fun language(): String = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(',')
+
+    fun setLanguage(tag: String) {
+        AppCompatDelegate.setApplicationLocales(
+            if (tag.isBlank()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+        )
+    }
+
+    companion object {
+        /** Desteklenen diller: etiket → kendi dilindeki adı. */
+        val LANGUAGES = listOf(
+            "en" to "English",
+            "tr" to "Türkçe",
+            "es" to "Español",
+            "pt-BR" to "Português (Brasil)",
+            "fr" to "Français",
+            "de" to "Deutsch",
+            "it" to "Italiano",
+            "ru" to "Русский",
+            "id" to "Bahasa Indonesia",
+        )
+    }
+}

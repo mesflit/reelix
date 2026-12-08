@@ -1,5 +1,7 @@
 package com.mesflit.reelix.data
 
+import androidx.annotation.StringRes
+import com.mesflit.reelix.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -13,14 +15,57 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
+import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.dnsoverhttps.DnsOverHttps
+import java.net.InetAddress
+import java.net.UnknownHostException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
-class ApiException(val code: Int, message: String) : Exception(message)
+/**
+ * Uygulama hatası. [res] çeviri anahtarı (strings.xml), [detail] sunucudan gelen ek bilgi.
+ * Ekrana yazdırmak için: [localizedMessage] (bkz. Errors.kt)
+ */
+/**
+ * Önce telefonun DNS'i; adres çözülemezse (operatör/Özel DNS engeli)
+ * Cloudflare DNS-over-HTTPS ile dener.
+ */
+object FallbackDns : Dns {
+    private val doh: DnsOverHttps by lazy {
+        DnsOverHttps.Builder()
+            .client(OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).build())
+            .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
+            .bootstrapDnsHosts(
+                InetAddress.getByAddress(byteArrayOf(1, 1, 1, 1)),
+                InetAddress.getByAddress(byteArrayOf(1, 0, 0, 1)),
+            )
+            .build()
+    }
+
+    override fun lookup(hostname: String): List<InetAddress> = try {
+        Dns.SYSTEM.lookup(hostname)
+    } catch (e: UnknownHostException) {
+        try {
+            doh.lookup(hostname)
+        } catch (_: Exception) {
+            throw e
+        }
+    }
+}
+
+class ApiException(
+    val code: Int,
+    @StringRes val res: Int,
+    val args: List<Any> = emptyList(),
+    val detail: String? = null,
+) : Exception("HTTP $code ${detail.orEmpty()}")
+
+fun appError(code: Int, @StringRes res: Int, vararg args: Any) = ApiException(code, res, args.toList())
 
 // Küçük JSON yardımcıları
 fun JsonObject.obj(k: String) = this[k] as? JsonObject
@@ -35,6 +80,7 @@ fun JsonArray?.objects(): List<JsonObject> = this.orEmpty().mapNotNull { it as? 
 class GitHubApi(private val token: () -> String?) {
 
     val http: OkHttpClient = OkHttpClient.Builder()
+        .dns(FallbackDns)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.MINUTES)
@@ -59,12 +105,13 @@ class GitHubApi(private val token: () -> String?) {
     private fun parse(text: String): JsonElement? =
         if (text.isBlank()) null else runCatching { json.parseToJsonElement(text) }.getOrNull()
 
-    private fun errorMessage(code: Int, el: JsonElement?): String {
+    private fun httpError(code: Int, el: JsonElement?, @StringRes what: Int = 0): ApiException {
         val msg = (el as? JsonObject)?.str("message")
-        return when (code) {
-            401 -> "Oturum geçersiz (401). Tekrar giriş yap."
-            403 -> "Erişim reddedildi veya istek sınırı aşıldı (403). ${msg.orEmpty()}"
-            else -> "GitHub hatası $code: ${msg ?: "bilinmeyen hata"}"
+        return when {
+            code == 401 -> ApiException(code, R.string.err_session)
+            code == 403 -> ApiException(code, R.string.err_forbidden, detail = msg)
+            what != 0 -> ApiException(code, what, detail = "HTTP $code${msg?.let { ": $it" }.orEmpty()}")
+            else -> ApiException(code, R.string.err_github, listOf(code), detail = msg)
         }
     }
 
@@ -81,13 +128,13 @@ class GitHubApi(private val token: () -> String?) {
                 .build()
             http.newCall(req).execute().use { r ->
                 val el = parse(r.body?.string().orEmpty())
-                if (!r.isSuccessful) throw ApiException(r.code, errorMessage(r.code, el))
-                val obj = el as? JsonObject ?: throw ApiException(r.code, "Boş GraphQL yanıtı")
+                if (!r.isSuccessful) throw httpError(r.code, el)
+                val obj = el as? JsonObject ?: throw appError(r.code, R.string.err_empty_response)
                 val errors = obj.arr("errors").objects()
                 if (errors.isNotEmpty()) {
-                    throw ApiException(200, errors.first().str("message") ?: "GraphQL hatası")
+                    throw ApiException(200, R.string.err_github, listOf(200), detail = errors.first().str("message"))
                 }
-                obj.obj("data") ?: throw ApiException(200, "GraphQL yanıtında veri yok")
+                obj.obj("data") ?: throw appError(200, R.string.err_empty_response)
             }
         }
 
@@ -111,13 +158,13 @@ class GitHubApi(private val token: () -> String?) {
         val req = Request.Builder().url(url).post(body).common().build()
         http.newCall(req).execute().use { r ->
             val el = parse(r.body?.string().orEmpty())
-            if (!r.isSuccessful) throw ApiException(r.code, errorMessage(r.code, el))
-            el?.jsonObject ?: throw ApiException(r.code, "Boş yükleme yanıtı")
+            if (!r.isSuccessful) throw httpError(r.code, el)
+            el?.jsonObject ?: throw appError(r.code, R.string.err_empty_response)
         }
     }
 
-    fun throwIfFailed(res: RestResult, what: String) {
-        if (!res.ok) throw ApiException(res.code, "$what: ${errorMessage(res.code, res.body)}")
+    fun throwIfFailed(res: RestResult, @StringRes what: Int) {
+        if (!res.ok) throw httpError(res.code, res.body, what)
     }
 }
 

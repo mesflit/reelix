@@ -48,6 +48,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mesflit.reelix.data.AppGraph
+import com.mesflit.reelix.R
+import com.mesflit.reelix.data.userMessage
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.mesflit.reelix.data.Comment
 import com.mesflit.reelix.data.Reel
 import kotlinx.coroutines.CancellationException
@@ -66,7 +70,8 @@ fun CommentsSheet(
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
     var comments by remember { mutableStateOf<List<Comment>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var text by remember { mutableStateOf(TextFieldValue("")) }
     var sending by remember { mutableStateOf(false) }
 
@@ -77,7 +82,7 @@ fun CommentsSheet(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message
+            error = e
             comments = emptyList()
         }
     }
@@ -96,7 +101,7 @@ fun CommentsSheet(
                 throw e
             } catch (e: Exception) {
                 patch(c.id) { it.copy(liked = c.liked, likes = c.likes) }
-                error = e.message
+                error = e
             }
         }
     }
@@ -107,7 +112,7 @@ fun CommentsSheet(
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.75f).imePadding()) {
             Text(
-                "${compactCount(maxOf(reel.comments, comments?.size ?: 0))} yorum",
+                pluralStringResource(R.plurals.comment_count, maxOf(reel.comments, comments?.size ?: 0), compactCount(maxOf(reel.comments, comments?.size ?: 0))),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
             )
@@ -116,8 +121,8 @@ fun CommentsSheet(
                 when {
                     list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     list.isEmpty() -> Text(
-                        error ?: "Henüz yorum yok. İlk yorumu sen yaz!",
-                        color = if (error != null) MaterialTheme.colorScheme.error else Color.Gray,
+                        error?.userMessage(context) ?: stringResource(R.string.empty_comments),
+                        color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).padding(24.dp),
                     )
                     else -> LazyColumn(
@@ -143,13 +148,13 @@ fun CommentsSheet(
                 }
             }
             if (error != null && !comments.isNullOrEmpty()) {
-                Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                Text(error!!.userMessage(context), color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { if (it.text.length <= 2000) text = it },
-                    placeholder = { Text("Yorum yaz…") },
+                    placeholder = { Text(stringResource(R.string.write_comment)) },
                     maxLines = 4,
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )
@@ -169,7 +174,7 @@ fun CommentsSheet(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                error = e.message
+                                error = e
                             } finally {
                                 sending = false
                             }
@@ -177,7 +182,7 @@ fun CommentsSheet(
                     },
                 ) {
                     if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.AutoMirrored.Filled.Send, "Gönder", tint = Pink)
+                    else Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send), tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -209,12 +214,12 @@ private fun CommentRow(
                 onTag = onTag,
                 onMention = onMention,
                 style = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
-                linkColor = Pink,
+                linkColor = MaterialTheme.colorScheme.primary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
                 Text(relativeTime(c.createdAt), color = Color.Gray, fontSize = 12.sp)
                 Text(
-                    "Yanıtla",
+                    stringResource(R.string.reply),
                     color = Color.Gray,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -225,7 +230,7 @@ private fun CommentRow(
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onLike)) {
             Icon(
                 if (c.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                "Beğen",
+                stringResource(R.string.like),
                 tint = if (c.liked) Pink else Color.Gray,
                 modifier = Modifier.size(18.dp),
             )

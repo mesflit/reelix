@@ -20,7 +20,9 @@ android {
         targetSdk = 35
         // CI'da her derleme numarası artar; etiketten (v1.2.3) sürüm adı alınır
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 1
-        versionName = cfg("VERSION_NAME", "0.3.0")
+        versionName = cfg("VERSION_NAME", rootProject.file("version.txt").readText().trim())
+        // Sadece desteklenen dillerin kaynakları pakete girsin
+        resourceConfigurations += listOf("en", "tr", "es", "pt-rBR", "fr", "de", "it", "ru", "in")
 
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"${cfg("OAUTH_CLIENT_ID", "Ov23liXZYeKLBuAxKqcJ")}\"")
         buildConfigField("String", "FEED_REPO", "\"${cfg("REELS_FEED_REPO", "mesflit/reelix-feed")}\"")
@@ -53,6 +55,10 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
+    androidResources {
+        // Android 13+ "Uygulama dili" ayarında diller listelensin
+        generateLocaleConfig = true
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -74,6 +80,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
@@ -81,6 +88,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.5.1")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
+    implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")

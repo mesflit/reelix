@@ -28,11 +28,14 @@ object AppGraph {
         private set
     lateinit var social: Social
         private set
+    lateinit var settings: SettingsStore
+        private set
 
     fun init(context: Context) {
         val app = context.applicationContext
         tokens = TokenStore(app)
         api = GitHubApi { tokens.token.value }
+        settings = SettingsStore(app)
         interactions = InteractionStore(app)
         repo = ReelRepository(api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY) { interactions.isDead(it) }
         social = Social(repo, SavedStore(app))

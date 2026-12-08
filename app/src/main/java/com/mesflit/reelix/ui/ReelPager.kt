@@ -90,6 +90,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.compose.ui.res.stringResource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.mesflit.reelix.R
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.Reel
 import kotlinx.coroutines.CancellationException
@@ -119,7 +124,7 @@ object ReelOps {
             } catch (e: Exception) {
                 patch(reel.id) { it.copy(liked = reel.liked, likes = reel.likes) }
                 AppGraph.interactions.recordLike(reel.id, reel.author, reel.liked)
-                AppGraph.social.message(e.message ?: "Beğenilemedi")
+                AppGraph.social.error(e)
             }
         }
     }
@@ -132,7 +137,7 @@ object ReelOps {
     fun notInterested(reel: Reel, remove: (String) -> Unit) {
         AppGraph.interactions.recordNotInterested(reel.id, reel.author)
         remove(reel.id)
-        AppGraph.social.message("Bunun gibi daha az göstereceğiz")
+        AppGraph.social.message(R.string.msg_not_interested)
     }
 }
 
@@ -160,7 +165,12 @@ fun ReelPager(
     val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
 
     val player = remember {
-        ExoPlayer.Builder(context).build().apply { repeatMode = Player.REPEAT_MODE_ONE }
+        ExoPlayer.Builder(context)
+            // Videolar da uygulamanın HTTP istemcisini (DNS yedeği dahil) kullansın
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(DefaultDataSource.Factory(context, OkHttpDataSource.Factory(AppGraph.api.http))),
+            )
+            .build().apply { repeatMode = Player.REPEAT_MODE_ONE }
     }
     var paused by remember { mutableStateOf(false) }
     val pausedNow by rememberUpdatedState(paused)
@@ -285,9 +295,9 @@ fun ReelPager(
             val share = {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "@${reel.author} Reelix'te: ${reel.url}")
+                    putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_text, reel.author, reel.url))
                 }
-                context.startActivity(Intent.createChooser(send, "Paylaş"))
+                context.startActivity(Intent.createChooser(send, context.getString(R.string.share)))
             }
             ReelPage(
                 reel = reel,
@@ -425,8 +435,8 @@ private fun ReelPage(
                 Modifier.align(Alignment.Center).padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Bu gönderide video bulunamadı", color = Color.White.copy(alpha = 0.7f))
-                TextButton(onClick = { uri.openUri(reel.url) }) { Text("GitHub'da aç") }
+                Text(stringResource(R.string.no_video), color = Color.White.copy(alpha = 0.7f))
+                TextButton(onClick = { uri.openUri(reel.url) }) { Text(stringResource(R.string.open_on_github)) }
             }
         }
 
@@ -460,15 +470,15 @@ private fun ReelPage(
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    if (failure == Failure.GONE) "Bu video kaldırılmış" else "Video oynatılamadı",
+                    stringResource(if (failure == Failure.GONE) R.string.video_removed else R.string.video_error),
                     color = Color.White, fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    if (failure == Failure.GONE) "Paylaşan kişi videoyu silmiş" else "Bağlantını kontrol et",
+                    stringResource(if (failure == Failure.GONE) R.string.video_removed_desc else R.string.video_error_desc),
                     color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
                 )
                 if (failure == Failure.ERROR) {
-                    TextButton(onClick = onRetry) { Text("Tekrar dene") }
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
             }
         }
@@ -500,7 +510,7 @@ private fun ReelPage(
         ) {
             Icon(
                 if (PlayerPrefs.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                "Ses", tint = Color.White, modifier = Modifier.size(20.dp),
+                stringResource(R.string.sound), tint = Color.White, modifier = Modifier.size(20.dp),
             )
         }
 
@@ -525,7 +535,7 @@ private fun ReelPage(
                 if (!isMe) {
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (following) "Takiptesin" else "Takip et",
+                        stringResource(if (following) R.string.following_button else R.string.follow),
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -546,7 +556,7 @@ private fun ReelPage(
                 )
                 if (reel.caption.length > 90 || reel.caption.count { it == '\n' } >= 2) {
                     Text(
-                        if (expanded) "daha az" else "devamı",
+                        stringResource(if (expanded) R.string.less else R.string.more),
                         color = Color.White.copy(alpha = 0.7f),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
@@ -581,7 +591,7 @@ private fun ReelPage(
                             .background(Pink, CircleShape)
                             .clickable(onClick = actions.follow),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Filled.Add, "Takip et", tint = Color.White, modifier = Modifier.size(14.dp)) }
+                    ) { Icon(Icons.Filled.Add, stringResource(R.string.follow), tint = Color.White, modifier = Modifier.size(14.dp)) }
                 }
             }
             ActionButton(
@@ -593,19 +603,19 @@ private fun ReelPage(
             ActionButton(Icons.Outlined.ChatBubbleOutline, compactCount(reel.comments), onClick = actions.comments)
             ActionButton(
                 if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                if (saved) "Kayıtlı" else "Kaydet",
+                stringResource(if (saved) R.string.saved else R.string.save),
                 tint = if (saved) Color(0xFFFFC83D) else Color.White,
                 onClick = actions.save,
             )
-            ActionButton(Icons.Outlined.Share, "Paylaş", onClick = actions.share)
+            ActionButton(Icons.Outlined.Share, stringResource(R.string.share), onClick = actions.share)
             Box {
                 ActionButton(Icons.Filled.MoreHoriz, "", onClick = { menu = true })
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    MenuItem("Videoyu indir", Icons.Filled.Download) { menu = false; actions.download() }
-                    MenuItem("Linki kopyala", Icons.Filled.Link) { menu = false; actions.copyLink() }
-                    MenuItem("GitHub'da aç", Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
+                    MenuItem(stringResource(R.string.download_video), Icons.Filled.Download) { menu = false; actions.download() }
+                    MenuItem(stringResource(R.string.copy_link), Icons.Filled.Link) { menu = false; actions.copyLink() }
+                    MenuItem(stringResource(R.string.open_on_github), Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
                     if (!isMe) {
-                        MenuItem("İlgilenmiyorum", Icons.Filled.VisibilityOff) { menu = false; actions.notInterested() }
+                        MenuItem(stringResource(R.string.not_interested), Icons.Filled.VisibilityOff) { menu = false; actions.notInterested() }
                     }
                 }
             }

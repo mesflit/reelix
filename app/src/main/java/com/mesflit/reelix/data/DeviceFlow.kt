@@ -1,5 +1,6 @@
 package com.mesflit.reelix.data
 
+import com.mesflit.reelix.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -37,7 +38,7 @@ object DeviceFlow {
             http.newCall(req).execute().use { r ->
                 val text = r.body?.string().orEmpty()
                 val obj = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
-                    ?: throw ApiException(r.code, "GitHub giriş yanıtı okunamadı (${r.code})")
+                    ?: throw appError(r.code, R.string.err_login_failed)
                 obj
             }
         }
@@ -47,10 +48,10 @@ object DeviceFlow {
             http, "https://github.com/login/device/code",
             mapOf("client_id" to clientId, "scope" to SCOPE),
         )
-        o.str("error")?.let { throw ApiException(400, o.str("error_description") ?: it) }
+        o.str("error")?.let { throw ApiException(400, R.string.err_login_failed, detail = o.str("error_description") ?: it) }
         return Code(
-            deviceCode = o.str("device_code") ?: throw ApiException(400, "device_code yok"),
-            userCode = o.str("user_code") ?: throw ApiException(400, "user_code yok"),
+            deviceCode = o.str("device_code") ?: throw appError(400, R.string.err_login_failed),
+            userCode = o.str("user_code") ?: throw appError(400, R.string.err_login_failed),
             verificationUri = o.str("verification_uri") ?: "https://github.com/login/device",
             interval = o.int("interval") ?: 5,
             expiresIn = o.int("expires_in") ?: 900,
@@ -75,12 +76,12 @@ object DeviceFlow {
             when (o.str("error")) {
                 "authorization_pending" -> Unit
                 "slow_down" -> interval = (o.int("interval") ?: (interval + 5))
-                "expired_token" -> throw ApiException(400, "Kodun süresi doldu, tekrar dene.")
-                "access_denied" -> throw ApiException(400, "Giriş reddedildi.")
-                "device_flow_disabled" -> throw ApiException(400, "OAuth uygulamasında Device Flow kapalı.")
-                else -> throw ApiException(400, o.str("error_description") ?: "Giriş başarısız.")
+                "expired_token" -> throw appError(400, R.string.err_code_expired)
+                "access_denied" -> throw appError(400, R.string.err_login_denied)
+                "device_flow_disabled" -> throw appError(400, R.string.err_device_flow_disabled)
+                else -> throw ApiException(400, R.string.err_login_failed, detail = o.str("error_description"))
             }
         }
-        throw ApiException(400, "Kodun süresi doldu, tekrar dene.")
+        throw appError(400, R.string.err_code_expired)
     }
 }

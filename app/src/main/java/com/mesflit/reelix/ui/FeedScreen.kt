@@ -16,7 +16,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.PeopleOutline
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.mesflit.reelix.R
+import com.mesflit.reelix.data.userMessage
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -92,15 +101,15 @@ private fun TopTabs(
             .padding(top = 6.dp, bottom = 14.dp),
     ) {
         Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            ModeTab("Takip", mode == FeedMode.FOLLOWING) { onMode(FeedMode.FOLLOWING) }
-            ModeTab("Senin için", mode == FeedMode.FOR_YOU) { onMode(FeedMode.FOR_YOU) }
-            ModeTab("Yeni", mode == FeedMode.LATEST) { onMode(FeedMode.LATEST) }
+            ModeTab(stringResource(R.string.tab_following), mode == FeedMode.FOLLOWING) { onMode(FeedMode.FOLLOWING) }
+            ModeTab(stringResource(R.string.tab_for_you), mode == FeedMode.FOR_YOU) { onMode(FeedMode.FOR_YOU) }
+            ModeTab(stringResource(R.string.tab_latest), mode == FeedMode.LATEST) { onMode(FeedMode.LATEST) }
         }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)) {
             if (loading) {
                 CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp, color = Color.White)
             } else {
-                IconButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, "Yenile", tint = Color.White) }
+                IconButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, stringResource(R.string.refresh), tint = Color.White) }
             }
         }
     }
@@ -134,32 +143,42 @@ private fun ModeTab(text: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyState(
-    error: String?,
+    error: Throwable?,
     mode: FeedMode,
     onRetry: () -> Unit,
     onUpload: () -> Unit,
     onExplore: () -> Unit,
     modifier: Modifier,
 ) {
+    val context = LocalContext.current
     Column(
         modifier.padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            error ?: when (mode) {
-                FeedMode.FOLLOWING -> "Takip ettiğin kişilerin henüz reeli yok.\nKeşfet'ten yeni hesaplar bul!"
-                else -> "Henüz reel yok. İlkini sen paylaş!"
+        Icon(
+            when {
+                error?.isOffline() == true -> Icons.Filled.WifiOff
+                error != null -> Icons.Filled.ErrorOutline
+                mode == FeedMode.FOLLOWING -> Icons.Filled.PeopleOutline
+                else -> Icons.Filled.VideoLibrary
             },
-            color = Color.White.copy(alpha = 0.8f),
+            null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(56.dp),
+        )
+        Text(
+            error?.userMessage(context) ?: stringResource(
+                if (mode == FeedMode.FOLLOWING) R.string.empty_following else R.string.empty_feed,
+            ),
+            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onRetry) { Text("Yenile") }
+            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.refresh), color = Color.White) }
             if (mode == FeedMode.FOLLOWING) {
-                Button(onClick = onExplore) { Text("Keşfet") }
+                Button(onClick = onExplore) { Text(stringResource(R.string.nav_explore)) }
             } else {
-                Button(onClick = onUpload) { Text("Reel yükle") }
+                Button(onClick = onUpload) { Text(stringResource(R.string.upload_reel)) }
             }
         }
         Spacer(Modifier.width(1.dp))

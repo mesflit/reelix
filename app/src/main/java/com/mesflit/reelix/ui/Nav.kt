@@ -9,7 +9,8 @@ enum class Tab { HOME, EXPLORE, INBOX, ME }
 sealed interface Route {
     data object Upload : Route
     data class Profile(val login: String) : Route
-    data class Viewer(val title: String, val reels: List<Reel>, val start: Int) : Route
+    data class Viewer(val reels: List<Reel>, val start: Int) : Route
+    data object Settings : Route
     data class Search(val query: String) : Route
 }
 
@@ -28,7 +29,7 @@ class Navigator {
 
     fun profile(login: String) = push(Route.Profile(login))
     fun tag(tag: String) = push(Route.Search("#$tag"))
-    fun viewer(title: String, reels: List<Reel>, start: Int) = push(Route.Viewer(title, reels, start))
+    fun viewer(reels: List<Reel>, start: Int) = push(Route.Viewer(reels, start))
 }
 
 val LocalNav = staticCompositionLocalOf<Navigator> { error("Navigator yok") }

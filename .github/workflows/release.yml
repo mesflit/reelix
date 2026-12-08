@@ -1,10 +1,13 @@
 name: Release (imzalı APK)
 
-# v1.0.0 gibi bir etiket push'lanınca imzalı APK derlenir ve GitHub Release olarak yayınlanır.
+# version.txt değişince (veya v1.0.0 gibi bir etiket push'lanınca) imzalı APK derlenir ve GitHub Release olarak yayınlanır.
 # Gerekli secrets: RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD
 on:
   push:
     tags: ["v*"]
+    # version.txt değişince otomatik yeni sürüm
+    branches: [main]
+    paths: ["version.txt"]
   workflow_dispatch:
     inputs:
       version:
@@ -30,7 +33,9 @@ jobs:
       - name: Sürüm adı
         id: ver
         run: |
-          if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then V="${GITHUB_REF_NAME#v}"
+          else V="$(tr -d '[:space:]' < version.txt)"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: İmza anahtarını hazırla ve kontrol et

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.mesflit.reelix.R
 import com.mesflit.reelix.data.Reel
 
 @Composable
@@ -182,11 +183,11 @@ fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.
 fun copyLink(context: Context, reel: Reel) {
     val cm = context.getSystemService(ClipboardManager::class.java)
     cm?.setPrimaryClip(ClipData.newPlainText("Reelix", reel.url))
-    toast(context, "Link kopyalandı")
+    toast(context, context.getString(R.string.msg_link_copied))
 }
 
 fun downloadReel(context: Context, reel: Reel) {
-    val url = reel.videoUrl ?: return toast(context, "Video yok")
+    val url = reel.videoUrl ?: return toast(context, context.getString(R.string.no_video))
     try {
         val ext = url.substringAfterLast('.', "mp4").substringBefore('?').take(4).ifBlank { "mp4" }
         val req = DownloadManager.Request(Uri.parse(url))
@@ -197,8 +198,8 @@ fun downloadReel(context: Context, reel: Reel) {
                 "Reelix/${reel.author}-${reel.number}-${System.currentTimeMillis() / 1000}.$ext",
             )
         context.getSystemService(DownloadManager::class.java).enqueue(req)
-        toast(context, "İndiriliyor… (Filmler/Reelix)")
+        toast(context, context.getString(R.string.msg_downloading))
     } catch (e: Exception) {
-        toast(context, "İndirilemedi: ${e.message}")
+        toast(context, context.getString(R.string.msg_download_failed))
     }
 }

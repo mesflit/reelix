@@ -1,6 +1,8 @@
 package com.mesflit.reelix.data
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.mesflit.reelix.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,11 +98,15 @@ class Social(
     private val _followingLoaded = MutableStateFlow(false)
     val followingLoaded: StateFlow<Boolean> = _followingLoaded
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val messages: SharedFlow<String> = _messages
+    private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)
+    val messages: SharedFlow<UiMessage> = _messages
 
-    fun message(text: String) {
-        _messages.tryEmit(text)
+    fun message(@StringRes id: Int, vararg args: Any) {
+        _messages.tryEmit(UiMessage.Res(id, args.toList()))
+    }
+
+    fun error(e: Throwable) {
+        _messages.tryEmit(UiMessage.Error(e))
     }
 
     fun load() {
@@ -143,13 +149,13 @@ class Social(
             } catch (e: Exception) {
                 _following.update { if (target) it.filterNot { l -> l.equals(login, true) }.toSet() else it + login }
                 onResult(!target)
-                message(e.message ?: "Takip işlemi başarısız")
+                error(e)
             }
         }
     }
 
     fun toggleSave(reel: Reel) {
         val now = saved.toggle(reel)
-        message(if (now) "Kaydedildi" else "Kaydedilenlerden çıkarıldı")
+        message(if (now) R.string.msg_saved else R.string.msg_unsaved)
     }
 }

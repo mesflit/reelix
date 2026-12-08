@@ -3,7 +3,19 @@ package com.mesflit.reelix
 import android.app.Application
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.stringResource
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import com.mesflit.reelix.data.text
+import com.mesflit.reelix.ui.SettingsScreen
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -72,14 +84,18 @@ import com.mesflit.reelix.ui.Tab
 import com.mesflit.reelix.ui.UploadScreen
 import com.mesflit.reelix.ui.Violet
 
-class ReelixApp : Application() {
+class ReelixApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)
     }
+
+    // Resimler de aynı HTTP istemcisini (DNS yedeği dahil) kullansın
+    override fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(this).okHttpClient { AppGraph.api.http }.crossfade(true).build()
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -102,7 +118,7 @@ private fun Root() {
     val context = LocalContext.current
     LaunchedEffect(t) { AppGraph.social.load() }
     LaunchedEffect(Unit) {
-        AppGraph.social.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        AppGraph.social.messages.collect { Toast.makeText(context, it.text(context), Toast.LENGTH_SHORT).show() }
     }
 
     val nav = remember(t) { Navigator() }
@@ -128,8 +144,8 @@ private fun Root() {
             is Route.Profile -> ProfileScreen(route.login, onBack = nav::pop)
             is Route.Search -> ExploreScreen(initialQuery = route.query, onBack = nav::pop)
             is Route.Viewer -> ViewerScreen(route, onBack = nav::pop)
+            is Route.Settings -> SettingsScreen(onBack = nav::pop)
             null -> Scaffold(
-                containerColor = Color.Black,
                 contentWindowInsets = WindowInsets(0),
                 bottomBar = {
                     BottomBar(
@@ -165,39 +181,31 @@ private fun FeedViewModel.setModeLatestAndRefresh() {
 
 @Composable
 private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit, onUpload: () -> Unit) {
-    NavigationBar(containerColor = Color.Black, tonalElevation = 0.dp) {
-        val colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = Color.White,
-            selectedTextColor = Color.White,
-            unselectedIconColor = Color.White.copy(alpha = 0.55f),
-            unselectedTextColor = Color.White.copy(alpha = 0.55f),
-            indicatorColor = Color.Transparent,
-        )
+    NavigationBar {
         @Composable
         fun item(t: Tab, label: String, on: ImageVector, off: ImageVector) = NavigationBarItem(
             selected = tab == t,
             onClick = { onTab(t) },
-            icon = { Icon(if (tab == t) on else off, label) },
-            label = { Text(label) },
-            colors = colors,
+            icon = { Icon(if (tab == t) on else off, null) },
+            label = { Text(label, maxLines = 1) },
         )
-        item(Tab.HOME, "Ana sayfa", Icons.Filled.Home, Icons.Outlined.Home)
-        item(Tab.EXPLORE, "Keşfet", Icons.Filled.Search, Icons.Outlined.Search)
+        item(Tab.HOME, stringResource(R.string.nav_home), Icons.Filled.Home, Icons.Outlined.Home)
+        item(Tab.EXPLORE, stringResource(R.string.nav_explore), Icons.Filled.Explore, Icons.Outlined.Explore)
         NavigationBarItem(
             selected = false,
             onClick = onUpload,
             icon = {
                 Box(
                     Modifier
-                        .size(width = 48.dp, height = 32.dp)
-                        .background(Brush.horizontalGradient(listOf(Pink, Violet)), RoundedCornerShape(10.dp)),
+                        .size(width = 52.dp, height = 34.dp)
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Add, "Yükle", tint = Color.White) }
+                ) { Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.onPrimary) }
             },
-            colors = colors,
+            label = { Text(stringResource(R.string.nav_upload), maxLines = 1) },
         )
-        item(Tab.INBOX, "Gelen", Icons.Filled.Inbox, Icons.Outlined.Inbox)
-        item(Tab.ME, "Profil", Icons.Filled.Person, Icons.Outlined.Person)
+        item(Tab.INBOX, stringResource(R.string.nav_inbox), Icons.Filled.Notifications, Icons.Outlined.Notifications)
+        item(Tab.ME, stringResource(R.string.nav_profile), Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
     }
 }
 
@@ -219,7 +227,7 @@ private fun ViewerScreen(route: Route.Viewer, onBack: () -> Unit) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(4.dp),
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Color.White) }
+                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
             },
         )
     }

@@ -1,5 +1,6 @@
 package com.mesflit.reelix.data
 
+import com.mesflit.reelix.R
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -56,14 +57,14 @@ class ReelRepository(
             mapOf("owner" to owner, "name" to name),
         )
         val repo = d.obj("repository")
-            ?: throw ApiException(404, "Akış reposu bulunamadı: $owner/$name")
+            ?: throw appError(404, R.string.err_feed_repo_missing, "$owner/$name")
         if (repo.bool("hasDiscussionsEnabled") == false) {
-            throw ApiException(400, "$owner/$name reposunda Discussions kapalı.")
+            throw appError(400, R.string.err_discussions_disabled, "$owner/$name")
         }
         val cat = repo.obj("discussionCategories")?.arr("nodes").objects().firstOrNull {
             it.str("name").equals(categoryName, ignoreCase = true) ||
                 it.str("slug").equals(categoryName, ignoreCase = true)
-        } ?: throw ApiException(404, "\"$categoryName\" adlı Discussions kategorisi bulunamadı.")
+        } ?: throw appError(404, R.string.err_category_missing, categoryName)
 
         val meta = Meta(repo.str("id")!!, cat.str("id")!!)
         repoId = meta.repoId
@@ -194,7 +195,7 @@ class ReelRepository(
             """.trimIndent(),
             mapOf("login" to login),
         )
-        val u = d.obj("user") ?: throw ApiException(404, "@$login bulunamadı")
+        val u = d.obj("user") ?: throw appError(404, R.string.err_user_missing, login)
         return Profile(
             login = u.str("login")!!,
             name = u.str("name")?.takeIf { it.isNotBlank() },
@@ -212,16 +213,16 @@ class ReelRepository(
     suspend fun setFollowing(login: String, follow: Boolean) {
         val res = api.rest(if (follow) "PUT" else "DELETE", "/user/following/$login")
         if (res.code == 404 || res.code == 403) {
-            throw ApiException(res.code, "Takip izni yok. Çıkış yapıp tekrar \"GitHub ile giriş\" yap.")
+            throw appError(res.code, R.string.err_follow_permission)
         }
-        api.throwIfFailed(res, "Takip işlemi başarısız")
+        api.throwIfFailed(res, R.string.err_follow_failed)
     }
 
     suspend fun followingLogins(): Set<String> {
         val out = HashSet<String>()
         for (page in 1..5) {
             val res = api.rest("GET", "/user/following?per_page=100&page=$page")
-            api.throwIfFailed(res, "Takip listesi alınamadı")
+            api.throwIfFailed(res, R.string.err_follow_failed)
             val arr = res.body as? JsonArray ?: break
             arr.objects().mapNotNullTo(out) { it.str("login") }
             if (arr.size < 100) break
@@ -274,7 +275,7 @@ class ReelRepository(
             mapOf("id" to discussionId, "body" to body),
         )
         val c = d.obj("addDiscussionComment")?.obj("comment")
-            ?: throw ApiException(200, "Yorum eklenemedi")
+            ?: throw appError(200, R.string.err_comment_failed)
         return parseComment(c)
     }
 
@@ -310,7 +311,7 @@ class ReelRepository(
                 if (who.equals(me, true)) return@forEach
                 out += Activity(
                     Activity.Kind.COMMENT, who, c.obj("author")?.str("avatarUrl"),
-                    "yorum yaptı: " + c.str("body").orEmpty().take(120),
+                    c.str("body").orEmpty().take(120),
                     c.str("createdAt").orEmpty(), reel,
                 )
             }
@@ -321,7 +322,7 @@ class ReelRepository(
                 out += Activity(
                     if (content == "HEART") Activity.Kind.LIKE else Activity.Kind.REACTION,
                     who, r.obj("user")?.str("avatarUrl"),
-                    if (content == "HEART") "reelini beğendi" else "reeline tepki verdi ${emoji(content)}",
+                    if (content == "HEART") "" else emoji(content),
                     r.str("createdAt").orEmpty(), reel,
                 )
             }

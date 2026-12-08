@@ -13,16 +13,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,108 +57,163 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mesflit.reelix.R
+import com.mesflit.reelix.data.AppGraph
+import com.mesflit.reelix.data.userMessage
+import java.io.IOException
 
 @Composable
 fun LoginScreen(vm: LoginViewModel = viewModel()) {
     val s by vm.state.collectAsState()
     val uri = LocalUriHandler.current
+    val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var token by remember { mutableStateOf("") }
+    var languageDialog by remember { mutableStateOf(false) }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF1A0B1F), Color(0xFF0B0B0F))))
-            .systemBarsPadding()
-            .imePadding(),
-    ) {
-        Column(
-            Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text("Reelix", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Pink)
-            Text(
-                "GitHub Discussions üzerinde kısa videolar",
-                color = Color.White.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(16.dp))
-
-            val code = s.userCode
-            if (code != null) {
-                Text("Bu kodu GitHub'da gir:", color = Color.White)
+    Scaffold { pad ->
+        Box(Modifier.padding(pad).fillMaxSize().imePadding()) {
+            TextButton(
+                onClick = { languageDialog = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            ) {
+                Icon(Icons.Filled.Language, null, modifier = Modifier.size(18.dp))
+                Text("  " + languageName(AppGraph.settings.language()))
+            }
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Logo
+                Box(
+                    Modifier
+                        .size(88.dp)
+                        .background(Brush.linearGradient(listOf(Pink, Violet)), RoundedCornerShape(26.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(52.dp)) }
                 Text(
-                    code,
-                    fontSize = 34.sp,
-                    fontFamily = FontFamily.Monospace,
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier
-                        .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-                        .clickable { clipboard.setText(AnnotatedString(code)) }
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
                 )
-                Text("Kopyalamak için dokun", fontSize = 12.sp, color = Color.White.copy(alpha = 0.5f))
-                Button(onClick = { s.verificationUri?.let(uri::openUri) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("GitHub sayfasını aç")
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("  Onay bekleniyor…", color = Color.White.copy(alpha = 0.7f))
-                }
-                TextButton(onClick = vm::cancel) { Text("İptal") }
-            } else {
-                Button(
-                    onClick = {
-                        vm.startDeviceFlow { verification ->
-                            runCatching { uri.openUri(verification) }
+                Text(
+                    stringResource(R.string.login_tagline),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+
+                val code = s.userCode
+                if (code != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(stringResource(R.string.login_enter_code), style = MaterialTheme.typography.titleMedium)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        clipboard.setText(AnnotatedString(code))
+                                        toast(context, context.getString(R.string.msg_copied))
+                                    }
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                            ) {
+                                Text(code, fontSize = 30.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Filled.ContentCopy, stringResource(R.string.copy), modifier = Modifier.padding(start = 12.dp).size(20.dp))
+                            }
+                            Button(onClick = { s.verificationUri?.let(uri::openUri) }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(18.dp))
+                                Text("  " + stringResource(R.string.login_open_github))
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                Text("  " + stringResource(R.string.login_waiting), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = vm::cancel) { Text(stringResource(R.string.cancel)) }
                         }
-                    },
-                    enabled = vm.deviceFlowAvailable && !s.busy,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("GitHub ile giriş yap", fontWeight = FontWeight.SemiBold) }
-                if (!vm.deviceFlowAvailable) {
-                    Text(
-                        "OAuth Client ID tanımlı değil. Aşağıdan token ile giriş yapabilirsin.",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.5f),
-                        textAlign = TextAlign.Center,
+                    }
+                } else {
+                    Button(
+                        onClick = { vm.startDeviceFlow { v -> runCatching { uri.openUri(v) } } },
+                        enabled = vm.deviceFlowAvailable && !s.busy,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) {
+                        if (s.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Text(stringResource(R.string.login_github))
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                        HorizontalDivider(Modifier.weight(1f))
+                        Text(
+                            "  " + stringResource(R.string.or) + "  ",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        HorizontalDivider(Modifier.weight(1f))
+                    }
+
+                    OutlinedTextField(
+                        value = token,
+                        onValueChange = { token = it },
+                        label = { Text(stringResource(R.string.login_token)) },
+                        supportingText = { Text(stringResource(R.string.login_token_hint)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                    OutlinedButton(
+                        onClick = { vm.loginWithToken(token) },
+                        enabled = token.isNotBlank() && !s.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.login_with_token)) }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                    HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = 0.15f))
-                    Text("  veya  ", color = Color.White.copy(alpha = 0.5f))
-                    HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = 0.15f))
-                }
-
-                OutlinedTextField(
-                    value = token,
-                    onValueChange = { token = it },
-                    label = { Text("Personal access token") },
-                    supportingText = { Text("Classic token, public_repo izniyle") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = { vm.loginWithToken(token) },
-                    enabled = token.isNotBlank() && !s.busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (s.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Token ile giriş")
+                s.error?.let { err ->
+                    ErrorCard(err.userMessage(context), offline = err.isOffline())
                 }
             }
+        }
+    }
+    if (languageDialog) LanguageDialog(onDismiss = { languageDialog = false })
+}
 
-            s.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+fun Throwable.isOffline(): Boolean {
+    var c: Throwable? = this
+    while (c != null) {
+        if (c is java.net.UnknownHostException || c is java.net.ConnectException) return true
+        c = c.cause
+    }
+    return this is IOException && this !is com.mesflit.reelix.data.ApiException
+}
+
+@Composable
+fun ErrorCard(text: String, offline: Boolean = false, modifier: Modifier = Modifier) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (offline) {
+                Icon(Icons.Filled.WifiOff, null, modifier = Modifier.padding(end = 12.dp))
             }
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

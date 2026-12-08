@@ -47,7 +47,8 @@ data class Activity(
     val kind: Kind,
     val actor: String,
     val actorAvatar: String?,
-    val text: String,
+    /** Yorum metni veya tepki emojisi */
+    val detail: String,
     val createdAt: String,
     val reel: Reel,
 ) {

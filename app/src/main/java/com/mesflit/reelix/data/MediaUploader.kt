@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.mesflit.reelix.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -50,8 +51,8 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
 
     suspend fun login(): String {
         val res = api.rest("GET", "/user")
-        api.throwIfFailed(res, "Kullanıcı bilgisi alınamadı")
-        return res.obj?.str("login") ?: throw ApiException(500, "Kullanıcı adı alınamadı")
+        api.throwIfFailed(res, R.string.err_user_info)
+        return res.obj?.str("login") ?: throw appError(500, R.string.err_user_info)
     }
 
     data class Uploaded(val videoUrl: String, val thumbUrl: String?)
@@ -59,8 +60,8 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
     /** Videoyu ve kapak resmini yükler. */
     suspend fun upload(uri: Uri, login: String, onProgress: (Float) -> Unit): Uploaded {
         val info = info(uri)
-        if (info.size <= 0) throw ApiException(400, "Video boyutu okunamadı.")
-        if (info.size > MAX_BYTES) throw ApiException(400, "Video en fazla ${MAX_BYTES / 1024 / 1024} MB olabilir.")
+        if (info.size <= 0) throw appError(400, R.string.err_video_size_unknown)
+        if (info.size > MAX_BYTES) throw appError(400, R.string.err_video_too_big, MAX_BYTES / 1024 / 1024)
 
         ensureRepo(login)
         val releaseId = ensureRelease(login)
@@ -83,7 +84,7 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         val body = UriRequestBody(resolver, uri, info.size, info.mime.toMediaType(), onProgress)
         val asset = api.upload(base + "reel-$stamp.$ext", body)
         val videoUrl = asset.str("browser_download_url")
-            ?: throw ApiException(500, "Yüklenen dosyanın linki alınamadı.")
+            ?: throw appError(500, R.string.err_upload_link)
         return Uploaded(videoUrl, thumbUrl)
     }
 
@@ -111,12 +112,12 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
     private suspend fun ensureRepo(login: String) {
         val res = api.rest("GET", "/repos/$login/$MEDIA_REPO")
         if (res.ok) return
-        if (res.code != 404) api.throwIfFailed(res, "Medya reposu kontrol edilemedi")
+        if (res.code != 404) api.throwIfFailed(res, R.string.err_media_repo)
         val created = api.rest(
             "POST", "/user/repos",
             buildJsonObject {
                 put("name", JsonPrimitive(MEDIA_REPO))
-                put("description", JsonPrimitive("Reelix videoları (otomatik oluşturuldu)"))
+                put("description", JsonPrimitive("Reelix videos (created automatically by the Reelix app)"))
                 put("private", JsonPrimitive(false))
                 put("auto_init", JsonPrimitive(true))
                 put("has_issues", JsonPrimitive(false))
@@ -124,7 +125,7 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
                 put("has_projects", JsonPrimitive(false))
             },
         )
-        api.throwIfFailed(created, "Medya reposu oluşturulamadı")
+        api.throwIfFailed(created, R.string.err_media_repo)
         delay(2000) // ilk commit'in hazır olması için
     }
 
@@ -138,15 +139,15 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
                 buildJsonObject {
                     put("tag_name", JsonPrimitive(RELEASE_TAG))
                     put("name", JsonPrimitive("Reelix media"))
-                    put("body", JsonPrimitive("Reelix uygulamasından yüklenen videolar."))
+                    put("body", JsonPrimitive("Videos uploaded from the Reelix app."))
                 },
             )
             made.obj?.long("id")?.takeIf { made.ok }?.let { return it }
             last = made
             delay(2000)
         }
-        api.throwIfFailed(last!!, "Release oluşturulamadı")
-        throw ApiException(500, "Release oluşturulamadı")
+        api.throwIfFailed(last!!, R.string.err_release)
+        throw appError(500, R.string.err_release)
     }
 }
 
@@ -160,7 +161,7 @@ private class UriRequestBody(
     override fun contentType() = type
     override fun contentLength() = size
     override fun writeTo(sink: BufferedSink) {
-        val input = resolver.openInputStream(uri) ?: throw ApiException(400, "Video açılamadı.")
+        val input = resolver.openInputStream(uri) ?: throw appError(400, R.string.err_video_open)
         input.use { stream ->
             val buf = ByteArray(64 * 1024)
             var sent = 0L
