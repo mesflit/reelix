@@ -184,6 +184,8 @@ fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.
 /** Herkesin (giriş yapmadan) açabileceği web linki. */
 fun webLink(reel: Reel) = BuildConfig.WEB_URL + "#/r/" + reel.number
 
+fun profileLink(login: String) = BuildConfig.WEB_URL + "#/u/" + android.net.Uri.encode(login)
+
 fun copyLink(context: Context, reel: Reel) {
     val cm = context.getSystemService(ClipboardManager::class.java)
     cm?.setPrimaryClip(ClipData.newPlainText("Reelix", webLink(reel)))

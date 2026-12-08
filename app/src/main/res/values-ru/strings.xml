@@ -41,6 +41,7 @@
     <string name="err_media_repo">Не удалось создать ваш репозиторий reels-media</string>
     <string name="err_offline">Не удаётся подключиться к GitHub. Проверьте интернет и разрешите Reelix использовать мобильные данные и Wi-Fi.</string>
     <string name="err_public_feed">Не удалось загрузить общую ленту.</string>
+    <string name="err_reel_not_found">Этот рилс больше недоступен.</string>
     <string name="err_release">Не удалось создать релиз с медиа</string>
     <string name="err_session">Сеанс истёк. Войдите снова.</string>
     <string name="err_ssl">Не удалось установить защищённое соединение. Проверьте сеть или дату и время на телефоне.</string>
@@ -122,6 +123,7 @@
     <string name="settings_theme">Тема</string>
     <string name="settings_version">Версия %1$s</string>
     <string name="share">Поделиться</string>
+    <string name="share_profile">Поделиться профилем</string>
     <string name="share_reel">Опубликовать</string>
     <string name="share_text">\@%1$s в Reelix: %2$s</string>
     <string name="sign_in">Войти</string>

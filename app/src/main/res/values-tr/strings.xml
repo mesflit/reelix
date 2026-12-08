@@ -41,6 +41,7 @@
     <string name="err_media_repo">reels-media reposu oluşturulamadı</string>
     <string name="err_offline">GitHub\'a ulaşılamıyor. İnternet bağlantını kontrol et ve Reelix\'in mobil veri ile Wi-Fi kullanmasına izin verildiğinden emin ol.</string>
     <string name="err_public_feed">Herkese açık akış yüklenemedi.</string>
+    <string name="err_reel_not_found">Bu reel artık mevcut değil.</string>
     <string name="err_release">Medya release\'i oluşturulamadı</string>
     <string name="err_session">Oturumun sona erdi. Lütfen tekrar giriş yap.</string>
     <string name="err_ssl">Güvenli bağlantı kurulamadı. Ağını veya telefonun tarih ve saatini kontrol et.</string>
@@ -122,6 +123,7 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Sürüm %1$s</string>
     <string name="share">Paylaş</string>
+    <string name="share_profile">Profili paylaş</string>
     <string name="share_reel">Paylaş</string>
     <string name="share_text">\@%1$s Reelix\'te: %2$s</string>
     <string name="sign_in">Giriş yap</string>

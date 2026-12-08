@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -112,6 +113,16 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(
+                                android.content.Intent.EXTRA_TEXT,
+                                context.getString(R.string.share_text, login, profileLink(login)),
+                            )
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, context.getString(R.string.share_profile)))
+                    }) { Icon(Icons.Filled.Share, stringResource(R.string.share_profile)) }
                     if (isMe) {
                         IconButton(onClick = { nav.push(Route.Settings) }) {
                             Icon(Icons.Filled.Settings, stringResource(R.string.settings))

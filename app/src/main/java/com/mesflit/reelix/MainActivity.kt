@@ -67,6 +67,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mesflit.reelix.data.AppGraph
+import com.mesflit.reelix.data.DeepLink
+import com.mesflit.reelix.data.DeepLinks
 import com.mesflit.reelix.data.Reel
 import com.mesflit.reelix.ui.ExploreScreen
 import com.mesflit.reelix.ui.GuestPrompt
@@ -103,7 +105,13 @@ class MainActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) DeepLinks.handle(intent)
         setContent { ReelixTheme { Root() } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        DeepLinks.handle(intent)
     }
 }
 
@@ -112,6 +120,13 @@ private fun Root() {
     val token by AppGraph.tokens.token.collectAsState()
     val guest = token == null
     var onboarded by remember { mutableStateOf(AppGraph.settings.onboarded) }
+
+    val link by DeepLinks.pending.collectAsState()
+    // Linkle açıldıysa karşılama ekranını atla, içeriği hemen göster
+    if (link != null && !onboarded) {
+        AppGraph.settings.onboarded = true
+        onboarded = true
+    }
 
     // İlk açılış: karşılama ekranı (giriş yap veya giriş yapmadan devam et)
     if (guest && !onboarded) {
@@ -141,6 +156,35 @@ private fun Root() {
     val feedVm: FeedViewModel = viewModel(key = "feed-${token?.hashCode() ?: "guest"}")
     val me by AppGraph.social.me.collectAsState()
     val upload = { if (!AppGraph.social.needsLogin()) nav.push(Route.Upload) }
+
+    // Gelen linki aç
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        DeepLinks.consume()
+        when (l) {
+            is DeepLink.User -> nav.profile(l.login)
+            is DeepLink.Tag -> nav.tag(l.tag)
+            is DeepLink.Search -> nav.push(Route.Search(l.query))
+            DeepLink.Home -> { nav.stack.clear(); tab = Tab.HOME }
+            is DeepLink.Reel -> {
+                val reel = try {
+                    AppGraph.repo.reelByNumber(l.number)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppGraph.social.error(e)
+                    return@LaunchedEffect
+                }
+                if (reel == null) {
+                    AppGraph.social.message(R.string.err_reel_not_found)
+                } else {
+                    // Paylaşılan reel önce, ardından akış devam etsin
+                    val rest = feedVm.state.value.reels.filterNot { it.id == reel.id }
+                    nav.viewer(listOf(reel) + rest, 0)
+                }
+            }
+        }
+    }
 
     BackHandler(enabled = nav.stack.isNotEmpty() || tab != Tab.HOME) {
         if (nav.stack.isNotEmpty()) nav.pop() else tab = Tab.HOME

@@ -41,6 +41,7 @@
     <string name="err_media_repo">Tidak dapat membuat repositori reels-media Anda</string>
     <string name="err_offline">Tidak dapat menjangkau GitHub. Periksa koneksi internet dan pastikan Reelix diizinkan memakai data seluler dan Wi-Fi.</string>
     <string name="err_public_feed">Tidak dapat memuat feed publik.</string>
+    <string name="err_reel_not_found">Reel ini sudah tidak tersedia.</string>
     <string name="err_release">Tidak dapat membuat rilis media</string>
     <string name="err_session">Sesi Anda berakhir. Silakan masuk lagi.</string>
     <string name="err_ssl">Koneksi aman gagal. Periksa jaringan atau tanggal dan waktu ponsel.</string>
@@ -122,6 +123,7 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Versi %1$s</string>
     <string name="share">Bagikan</string>
+    <string name="share_profile">Bagikan profil</string>
     <string name="share_reel">Posting</string>
     <string name="share_text">\@%1$s di Reelix: %2$s</string>
     <string name="sign_in">Masuk</string>

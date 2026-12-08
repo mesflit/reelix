@@ -118,6 +118,22 @@ class ReelRepository(
         )
     }
 
+    /** Paylaşılan linkteki reel (#/r/123). Bulunamazsa veya kaldırıldıysa null. */
+    suspend fun reelByNumber(number: Int): Reel? {
+        if (isGuest()) return guest().reels.firstOrNull { it.number == number }
+        val d = api.graphql(
+            """
+            query(${D}owner: String!, ${D}name: String!, ${D}n: Int!) {
+              repository(owner: ${D}owner, name: ${D}name) { discussion(number: ${D}n) { $reelFields } }
+            }
+            """.trimIndent(),
+            mapOf("owner" to owner, "name" to name, "n" to number),
+        )
+        val n = d.obj("repository")?.obj("discussion") ?: return null
+        if (!inCategory(n)) return null
+        return parseReel(n).takeIf(::visible)
+    }
+
     private fun parseReel(n: JsonObject): Reel {
         val body = n.str("body").orEmpty()
         val heart = n.arr("reactionGroups").objects().firstOrNull { it.str("content") == "HEART" }

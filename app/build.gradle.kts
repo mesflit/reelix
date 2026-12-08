@@ -30,6 +30,10 @@ android {
         // Web sürümü ve herkese açık feed.json (GitHub Pages)
         val webUrl = cfg("REELS_WEB_URL", "https://${feedRepo.substringBefore('/')}.github.io/${feedRepo.substringAfter('/')}/")
         buildConfigField("String", "WEB_URL", "\"$webUrl\"")
+        // Linklerin uygulamada açılması (App Links) için manifest değerleri
+        val webNoScheme = webUrl.substringAfter("://")
+        manifestPlaceholders["webHost"] = webNoScheme.substringBefore('/')
+        manifestPlaceholders["webPath"] = ("/" + webNoScheme.substringAfter('/', "")).trimEnd('/').ifEmpty { "/" }
         buildConfigField("String", "FEED_CATEGORY", "\"${cfg("REELS_FEED_CATEGORY", "Reels")}\"")
     }
 

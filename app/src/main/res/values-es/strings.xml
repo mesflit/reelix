@@ -41,6 +41,7 @@
     <string name="err_media_repo">No se pudo crear tu repositorio reels-media</string>
     <string name="err_offline">No se puede conectar con GitHub. Revisa tu conexión a internet y asegúrate de que Reelix pueda usar datos móviles y Wi-Fi.</string>
     <string name="err_public_feed">No se pudo cargar el feed público.</string>
+    <string name="err_reel_not_found">Este reel ya no está disponible.</string>
     <string name="err_release">No se pudo crear la release de medios</string>
     <string name="err_session">Tu sesión caducó. Inicia sesión de nuevo.</string>
     <string name="err_ssl">Falló la conexión segura. Revisa tu red o la fecha y hora del teléfono.</string>
@@ -122,6 +123,7 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="share">Compartir</string>
+    <string name="share_profile">Compartir perfil</string>
     <string name="share_reel">Publicar</string>
     <string name="share_text">\@%1$s en Reelix: %2$s</string>
     <string name="sign_in">Iniciar sesión</string>

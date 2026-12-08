@@ -42,6 +42,7 @@
     <string name="err_media_repo">Couldn\'t create your reels-media repository</string>
     <string name="err_offline">Can\'t reach GitHub. Check your internet connection and make sure Reelix is allowed to use mobile data and Wi-Fi.</string>
     <string name="err_public_feed">Couldn\'t load the public feed.</string>
+    <string name="err_reel_not_found">This reel isn\'t available anymore.</string>
     <string name="err_release">Couldn\'t create the media release</string>
     <string name="err_session">Your session has expired. Please sign in again.</string>
     <string name="err_ssl">Secure connection failed. Check your network or the date and time on your phone.</string>
@@ -123,6 +124,7 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_version">Version %1$s</string>
     <string name="share">Share</string>
+    <string name="share_profile">Share profile</string>
     <string name="share_reel">Share</string>
     <string name="share_text">\@%1$s on Reelix: %2$s</string>
     <string name="sign_in">Sign in</string>
