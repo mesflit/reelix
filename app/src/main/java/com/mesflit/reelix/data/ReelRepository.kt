@@ -15,7 +15,12 @@ class ReelRepository(
     private val categoryName: String,
     /** Bu cihazda "kaldırılmış" olarak işaretlenen reeller. */
     private val isHidden: (String) -> Boolean = { false },
+    /** Giriş yapılmamışsa herkese açık feed.json kullanılır. */
+    private val publicFeed: PublicFeed? = null,
+    private val isGuest: () -> Boolean = { false },
 ) {
+    private fun loginRequired(): Nothing = throw appError(401, R.string.err_login_required)
+
     val owner = feedRepo.substringBefore('/')
     val name = feedRepo.substringAfter('/')
     private val repoQualifier = "repo:$owner/$name"
@@ -73,6 +78,7 @@ class ReelRepository(
     }
 
     suspend fun viewerLogin(): String {
+        if (isGuest()) loginRequired()
         viewer?.let { return it }
         val d = api.graphql("query { viewer { login } }")
         return d.obj("viewer")?.str("login")!!.also { viewer = it }
@@ -81,6 +87,12 @@ class ReelRepository(
     // ------------------------------------------------------------------ akış
 
     suspend fun feed(after: String?, pageSize: Int = 10): FeedPage {
+        if (isGuest()) {
+            val all = guest().reels
+            val from = after?.toIntOrNull() ?: 0
+            val to = minOf(all.size, from + pageSize)
+            return FeedPage(all.subList(minOf(from, to), to), to.toString(), to < all.size)
+        }
         val m = meta()
         val d = api.graphql(
             """
@@ -150,21 +162,44 @@ class ReelRepository(
         return d.obj("search")?.arr("nodes")
     }
 
+    private suspend fun guest(): PublicFeed.Snapshot {
+        val snap = (publicFeed ?: loginRequired()).get()
+        return snap.copy(reels = snap.reels.filter(::visible))
+    }
+
     /** Metin veya #etiket ile reel arama. */
     suspend fun searchReels(text: String): List<Reel> {
         val q = text.trim()
         val tag = q.removePrefix("#").takeIf { q.startsWith("#") }?.lowercase()
+        if (isGuest()) {
+            val term = q.removePrefix("#").removePrefix("@").lowercase()
+            return guest().reels.filter { r ->
+                if (tag != null) tag in ReelFormat.hashtags(r.caption)
+                else r.caption.lowercase().contains(term) || r.author.lowercase().contains(term)
+            }
+        }
         val nodes = searchDiscussions((tag ?: q).replace("\"", ""), 50)
         return nodes.objects().filter(::inCategory).map(::parseReel).filter(::visible)
             .filter { tag == null || tag in ReelFormat.hashtags(it.caption) }
     }
 
     suspend fun userReels(login: String): List<Reel> =
-        searchDiscussions("author:$login sort:created-desc", 60)
+        if (isGuest()) guest().reels.filter { it.author.equals(login, true) }
+        else searchDiscussions("author:$login sort:created-desc", 60)
             .objects().filter(::inCategory).map(::parseReel).filter(::visible)
             .sortedByDescending { it.createdAt }
 
     suspend fun searchUsers(text: String): List<UserHit> {
+        if (isGuest()) {
+            val term = text.trim().removePrefix("@").lowercase()
+            val snap = guest()
+            return snap.reels.map { it.author to it.avatarUrl }.distinctBy { it.first }
+                .filter { (login, _) ->
+                    login.lowercase().contains(term) ||
+                        snap.users[login]?.str("name")?.lowercase()?.contains(term) == true
+                }
+                .map { (login, avatar) -> UserHit(login, snap.users[login]?.str("name"), avatar) }
+        }
         val d = api.graphql(
             """
             query(${D}q: String!) {
@@ -182,6 +217,22 @@ class ReelRepository(
     // ------------------------------------------------------------------ profil & takip
 
     suspend fun profile(login: String): Profile {
+        if (isGuest()) {
+            val snap = guest()
+            val key = snap.users.keys.firstOrNull { it.equals(login, true) }
+            val u = key?.let { snap.users[it] }
+            return Profile(
+                login = key ?: login,
+                name = u?.str("name")?.takeIf { it.isNotBlank() },
+                avatarUrl = u?.str("avatarUrl") ?: "https://github.com/$login.png",
+                bio = u?.str("bio")?.takeIf { it.isNotBlank() },
+                url = u?.str("url") ?: "https://github.com/$login",
+                followers = u?.obj("followers")?.int("totalCount") ?: u?.int("followers") ?: 0,
+                following = u?.obj("following")?.int("totalCount") ?: u?.int("following") ?: 0,
+                viewerIsFollowing = false,
+                isViewer = false,
+            )
+        }
         val d = api.graphql(
             """
             query(${D}login: String!) {
@@ -211,6 +262,7 @@ class ReelRepository(
 
     /** Gerçek GitHub takibi (user:follow izni gerekir). */
     suspend fun setFollowing(login: String, follow: Boolean) {
+        if (isGuest()) loginRequired()
         val res = api.rest(if (follow) "PUT" else "DELETE", "/user/following/$login")
         if (res.code == 404 || res.code == 403) {
             throw appError(res.code, R.string.err_follow_permission)
@@ -219,6 +271,7 @@ class ReelRepository(
     }
 
     suspend fun followingLogins(): Set<String> {
+        if (isGuest()) return emptySet()
         val out = HashSet<String>()
         for (page in 1..5) {
             val res = api.rest("GET", "/user/following?per_page=100&page=$page")
@@ -233,6 +286,7 @@ class ReelRepository(
     // ------------------------------------------------------------------ etkileşim
 
     suspend fun setLiked(subjectId: String, liked: Boolean) {
+        if (isGuest()) loginRequired()
         val mutation = if (liked) "addReaction" else "removeReaction"
         api.graphql(
             """
@@ -250,6 +304,7 @@ class ReelRepository(
     """.trimIndent()
 
     suspend fun comments(discussionId: String): List<Comment> {
+        if (isGuest()) return publicFeed?.get()?.comments?.get(discussionId).orEmpty()
         val d = api.graphql(
             """
             query(${D}id: ID!) {
@@ -264,6 +319,7 @@ class ReelRepository(
     }
 
     suspend fun addComment(discussionId: String, body: String): Comment {
+        if (isGuest()) loginRequired()
         val d = api.graphql(
             """
             mutation(${D}id: ID!, ${D}body: String!) {
@@ -294,6 +350,7 @@ class ReelRepository(
 
     /** Reellerine gelen son beğeni ve yorumlar. */
     suspend fun activity(): List<Activity> {
+        if (isGuest()) loginRequired()
         val me = viewerLogin()
         val nodes = searchDiscussions(
             "author:$me sort:updated-desc", 20,
@@ -337,6 +394,7 @@ class ReelRepository(
 
     /** Yeni reel Discussion'ı açar, URL'sini döner. */
     suspend fun createReel(caption: String, videoUrl: String, thumbUrl: String?, login: String): String {
+        if (isGuest()) loginRequired()
         val m = meta()
         val d = api.graphql(
             """

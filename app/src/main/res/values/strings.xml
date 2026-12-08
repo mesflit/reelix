@@ -11,6 +11,7 @@
     <string name="caption_hint">Use #hashtags and @mentions · %1$d/1000</string>
     <string name="clear">Clear</string>
     <string name="close">Close</string>
+    <string name="continue_as_guest">Continue without signing in</string>
     <string name="copy">Copy</string>
     <string name="copy_link">Copy link</string>
     <string name="download_video">Download video</string>
@@ -18,6 +19,7 @@
     <string name="empty_comments">No comments yet. Be the first!</string>
     <string name="empty_feed">No reels yet. Share the first one!</string>
     <string name="empty_following">People you follow haven\'t posted reels yet.\nFind new accounts in Explore!</string>
+    <string name="empty_following_guest">Sign in to see reels from people you follow.</string>
     <string name="empty_inbox">No notifications yet.\nLikes and comments on your reels will show up here.</string>
     <string name="empty_my_reels">You haven\'t shared any reels yet.</string>
     <string name="empty_reels">No reels yet.</string>
@@ -36,8 +38,10 @@
     <string name="err_github">GitHub error (%1$d)</string>
     <string name="err_login_denied">Sign-in was denied.</string>
     <string name="err_login_failed">Sign-in failed.</string>
+    <string name="err_login_required">Sign in to do this.</string>
     <string name="err_media_repo">Couldn\'t create your reels-media repository</string>
     <string name="err_offline">Can\'t reach GitHub. Check your internet connection and make sure Reelix is allowed to use mobile data and Wi-Fi.</string>
+    <string name="err_public_feed">Couldn\'t load the public feed.</string>
     <string name="err_release">Couldn\'t create the media release</string>
     <string name="err_session">Your session has expired. Please sign in again.</string>
     <string name="err_ssl">Secure connection failed. Check your network or the date and time on your phone.</string>
@@ -53,7 +57,10 @@
     <string name="follow">Follow</string>
     <string name="following_button">Following</string>
     <string name="gallery">Gallery</string>
+    <string name="guest_desc">Sign in with GitHub to like, comment, follow people and share your own reels. You can keep watching without an account.</string>
+    <string name="guest_title">Join Reelix</string>
     <string name="inbox">Inbox</string>
+    <string name="inbox_guest">Sign in to see likes and comments on your reels.</string>
     <string name="language_system">System default</string>
     <string name="less">less</string>
     <string name="like">Like</string>
@@ -118,6 +125,8 @@
     <string name="share">Share</string>
     <string name="share_reel">Share</string>
     <string name="share_text">\@%1$s on Reelix: %2$s</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_to_comment">Sign in to comment</string>
     <string name="sound">Sound</string>
     <string name="stage_done">Shared!</string>
     <string name="stage_posting">Creating post…</string>

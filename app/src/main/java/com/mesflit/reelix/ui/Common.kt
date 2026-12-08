@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.mesflit.reelix.BuildConfig
 import com.mesflit.reelix.R
 import com.mesflit.reelix.data.Reel
 
@@ -180,9 +181,12 @@ fun ReelTile(reel: Reel, onClick: () -> Unit) {
 
 fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
+/** Herkesin (giriş yapmadan) açabileceği web linki. */
+fun webLink(reel: Reel) = BuildConfig.WEB_URL + "#/r/" + reel.number
+
 fun copyLink(context: Context, reel: Reel) {
     val cm = context.getSystemService(ClipboardManager::class.java)
-    cm?.setPrimaryClip(ClipData.newPlainText("Reelix", reel.url))
+    cm?.setPrimaryClip(ClipData.newPlainText("Reelix", webLink(reel)))
     toast(context, context.getString(R.string.msg_link_copied))
 }
 

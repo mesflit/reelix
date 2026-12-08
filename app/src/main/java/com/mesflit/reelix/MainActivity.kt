@@ -69,6 +69,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.Reel
 import com.mesflit.reelix.ui.ExploreScreen
+import com.mesflit.reelix.ui.GuestPrompt
 import com.mesflit.reelix.ui.FeedScreen
 import com.mesflit.reelix.ui.FeedViewModel
 import com.mesflit.reelix.ui.InboxScreen
@@ -109,23 +110,37 @@ class MainActivity : AppCompatActivity() {
 @Composable
 private fun Root() {
     val token by AppGraph.tokens.token.collectAsState()
-    val t = token
-    if (t == null) {
-        LoginScreen()
+    val guest = token == null
+    var onboarded by remember { mutableStateOf(AppGraph.settings.onboarded) }
+
+    // İlk açılış: karşılama ekranı (giriş yap veya giriş yapmadan devam et)
+    if (guest && !onboarded) {
+        LoginScreen(onSkip = { AppGraph.settings.onboarded = true; onboarded = true })
         return
     }
 
     val context = LocalContext.current
-    LaunchedEffect(t) { AppGraph.social.load() }
+    val nav = remember { Navigator() }
+    LaunchedEffect(token) {
+        AppGraph.social.load()
+        // Giriş yapılınca giriş ekranını kapat
+        if (!guest) {
+            AppGraph.settings.onboarded = true
+            nav.stack.removeAll { it == Route.Login }
+        }
+    }
     LaunchedEffect(Unit) {
         AppGraph.social.messages.collect { Toast.makeText(context, it.text(context), Toast.LENGTH_SHORT).show() }
     }
+    LaunchedEffect(Unit) {
+        AppGraph.social.loginRequests.collect { if (nav.stack.lastOrNull() != Route.Login) nav.push(Route.Login) }
+    }
 
-    val nav = remember(t) { Navigator() }
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    // Hesap değişince akış sıfırdan yüklensin
-    val feedVm: FeedViewModel = viewModel(key = "feed-${t.hashCode()}")
+    // Hesap değişince (veya misafirden girişe geçince) akış sıfırdan yüklensin
+    val feedVm: FeedViewModel = viewModel(key = "feed-${token?.hashCode() ?: "guest"}")
     val me by AppGraph.social.me.collectAsState()
+    val upload = { if (!AppGraph.social.needsLogin()) nav.push(Route.Upload) }
 
     BackHandler(enabled = nav.stack.isNotEmpty() || tab != Tab.HOME) {
         if (nav.stack.isNotEmpty()) nav.pop() else tab = Tab.HOME
@@ -133,6 +148,7 @@ private fun Root() {
 
     CompositionLocalProvider(LocalNav provides nav) {
         when (val route = nav.stack.lastOrNull()) {
+            is Route.Login -> LoginScreen(onSkip = nav::pop)
             is Route.Upload -> UploadScreen(
                 onBack = nav::pop,
                 onDone = {
@@ -147,25 +163,18 @@ private fun Root() {
             is Route.Settings -> SettingsScreen(onBack = nav::pop)
             null -> Scaffold(
                 contentWindowInsets = WindowInsets(0),
-                bottomBar = {
-                    BottomBar(
-                        tab = tab,
-                        onTab = { tab = it },
-                        onUpload = { nav.push(Route.Upload) },
-                    )
-                },
+                bottomBar = { BottomBar(tab = tab, onTab = { tab = it }, onUpload = upload) },
             ) { pad ->
                 Box(Modifier.padding(pad).fillMaxSize()) {
                     when (tab) {
-                        Tab.HOME -> FeedScreen(
-                            feedVm,
-                            onUpload = { nav.push(Route.Upload) },
-                            onExplore = { tab = Tab.EXPLORE },
-                        )
+                        Tab.HOME -> FeedScreen(feedVm, onUpload = upload, onExplore = { tab = Tab.EXPLORE })
                         Tab.EXPLORE -> ExploreScreen()
-                        Tab.INBOX -> InboxScreen()
-                        Tab.ME -> me?.let { ProfileScreen(it, onBack = null) }
-                            ?: Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                        Tab.INBOX -> if (guest) GuestPrompt(R.string.inbox_guest) else InboxScreen()
+                        Tab.ME -> when {
+                            guest -> GuestPrompt(R.string.guest_desc, showSettings = true)
+                            me != null -> ProfileScreen(me!!, onBack = null)
+                            else -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                        }
                     }
                 }
             }

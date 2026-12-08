@@ -92,6 +92,7 @@ fun CommentsSheet(
     }
 
     fun toggleLike(c: Comment) {
+        if (AppGraph.social.needsLogin()) return
         val target = !c.liked
         patch(c.id) { it.copy(liked = target, likes = (it.likes + if (target) 1 else -1).coerceAtLeast(0)) }
         scope.launch {
@@ -150,7 +151,12 @@ fun CommentsSheet(
             if (error != null && !comments.isNullOrEmpty()) {
                 Text(error!!.userMessage(context), color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
             }
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (AppGraph.isGuest()) {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { AppGraph.social.needsLogin() },
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) { Text(stringResource(R.string.sign_in_to_comment)) }
+            } else Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { if (it.text.length <= 2000) text = it },

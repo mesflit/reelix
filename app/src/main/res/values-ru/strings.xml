@@ -10,6 +10,7 @@
     <string name="caption_hint">Используйте #хэштеги и @упоминания · %1$d/1000</string>
     <string name="clear">Очистить</string>
     <string name="close">Закрыть</string>
+    <string name="continue_as_guest">Продолжить без входа</string>
     <string name="copy">Копировать</string>
     <string name="copy_link">Копировать ссылку</string>
     <string name="download_video">Скачать видео</string>
@@ -17,6 +18,7 @@
     <string name="empty_comments">Комментариев пока нет. Будьте первым!</string>
     <string name="empty_feed">Рилсов пока нет. Поделитесь первым!</string>
     <string name="empty_following">Люди, на которых вы подписаны, ещё не публиковали рилсы.\nНайдите новые аккаунты в разделе «Интересное»!</string>
+    <string name="empty_following_guest">Войдите, чтобы видеть рилсы людей, на которых вы подписаны.</string>
     <string name="empty_inbox">Уведомлений пока нет.\nЗдесь появятся лайки и комментарии к вашим рилсам.</string>
     <string name="empty_my_reels">Вы ещё не делились рилсами.</string>
     <string name="empty_reels">Рилсов пока нет.</string>
@@ -35,8 +37,10 @@
     <string name="err_github">Ошибка GitHub (%1$d)</string>
     <string name="err_login_denied">Вход отклонён.</string>
     <string name="err_login_failed">Не удалось войти.</string>
+    <string name="err_login_required">Для этого нужно войти.</string>
     <string name="err_media_repo">Не удалось создать ваш репозиторий reels-media</string>
     <string name="err_offline">Не удаётся подключиться к GitHub. Проверьте интернет и разрешите Reelix использовать мобильные данные и Wi-Fi.</string>
+    <string name="err_public_feed">Не удалось загрузить общую ленту.</string>
     <string name="err_release">Не удалось создать релиз с медиа</string>
     <string name="err_session">Сеанс истёк. Войдите снова.</string>
     <string name="err_ssl">Не удалось установить защищённое соединение. Проверьте сеть или дату и время на телефоне.</string>
@@ -52,7 +56,10 @@
     <string name="follow">Подписаться</string>
     <string name="following_button">Вы подписаны</string>
     <string name="gallery">Галерея</string>
+    <string name="guest_desc">Войдите через GitHub, чтобы ставить лайки, комментировать, подписываться и делиться своими рилсами. Смотреть можно и без аккаунта.</string>
+    <string name="guest_title">Присоединяйтесь к Reelix</string>
     <string name="inbox">Уведомления</string>
+    <string name="inbox_guest">Войдите, чтобы видеть лайки и комментарии к вашим рилсам.</string>
     <string name="language_system">Как в системе</string>
     <string name="less">свернуть</string>
     <string name="like">Нравится</string>
@@ -117,6 +124,8 @@
     <string name="share">Поделиться</string>
     <string name="share_reel">Опубликовать</string>
     <string name="share_text">\@%1$s в Reelix: %2$s</string>
+    <string name="sign_in">Войти</string>
+    <string name="sign_in_to_comment">Войдите, чтобы комментировать</string>
     <string name="sound">Звук</string>
     <string name="stage_done">Опубликовано!</string>
     <string name="stage_posting">Создание публикации…</string>

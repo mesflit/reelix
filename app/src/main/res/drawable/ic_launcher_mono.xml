@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ temalı (tek renk) ikon -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="56" android:rotation="-14">
+        <path
+            android:fillColor="#66000000"
+            android:pathData="M42,31h16a9,9 0,0 1,9 9v30a9,9 0,0 1,-9 9h-16a9,9 0,0 1,-9 -9v-30a9,9 0,0 1,9 -9z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="56" android:rotation="7">
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M49,30h16a9,9 0,0 1,9 9v30a9,9 0,0 1,-9 9h-16a9,9 0,0 1,-9 -9v-30a9,9 0,0 1,9 -9z M53.5,43.2 Q51,41.6 51,44.5 L51,63.5 Q51,66.4 53.5,64.8 L66.5,56 Q69,54 66.5,52 Z" />
+    </group>
+</vector>

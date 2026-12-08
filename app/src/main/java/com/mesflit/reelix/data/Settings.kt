@@ -20,6 +20,11 @@ class SettingsStore(context: Context) {
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic", true))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor
 
+    /** İlk açılışta karşılama (giriş) ekranı gösterildi mi */
+    var onboarded: Boolean
+        get() = prefs.getBoolean("onboarded", false)
+        set(v) = prefs.edit().putBoolean("onboarded", v).apply()
+
     fun setTheme(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()
         _theme.value = mode

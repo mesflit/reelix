@@ -109,7 +109,22 @@ class Social(
         _messages.tryEmit(UiMessage.Error(e))
     }
 
+    // Giriş gerektiren bir işlem denendi: arayüz giriş ekranını açar
+    private val _loginRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val loginRequests: SharedFlow<Unit> = _loginRequests
+
+    /** Misafirse giriş ekranını ister ve true döner. */
+    fun needsLogin(): Boolean {
+        if (!AppGraph.isGuest()) return false
+        _loginRequests.tryEmit(Unit)
+        return true
+    }
+
     fun load() {
+        if (AppGraph.isGuest()) {
+            _followingLoaded.value = true
+            return
+        }
         scope.launch {
             try {
                 _me.value = repo.viewerLogin()
@@ -138,6 +153,7 @@ class Social(
     fun isFollowing(login: String) = _following.value.any { it.equals(login, ignoreCase = true) }
 
     fun toggleFollow(login: String, onResult: (Boolean) -> Unit = {}) {
+        if (needsLogin()) return
         val target = !isFollowing(login)
         _following.update { if (target) it + login else it.filterNot { l -> l.equals(login, true) }.toSet() }
         onResult(target)

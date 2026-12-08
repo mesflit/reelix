@@ -10,6 +10,7 @@
     <string name="caption_hint">Utilisez des #hashtags et des @mentions · %1$d/1000</string>
     <string name="clear">Effacer</string>
     <string name="close">Fermer</string>
+    <string name="continue_as_guest">Continuer sans se connecter</string>
     <string name="copy">Copier</string>
     <string name="copy_link">Copier le lien</string>
     <string name="download_video">Télécharger la vidéo</string>
@@ -17,6 +18,7 @@
     <string name="empty_comments">Aucun commentaire pour l’instant. Soyez le premier !</string>
     <string name="empty_feed">Aucun reel pour l’instant. Partagez le premier !</string>
     <string name="empty_following">Les personnes que vous suivez n’ont pas encore publié de reels.\nTrouvez de nouveaux comptes dans Explorer !</string>
+    <string name="empty_following_guest">Connectez-vous pour voir les reels des personnes que vous suivez.</string>
     <string name="empty_inbox">Aucune notification pour l’instant.\nLes j’aime et commentaires sur vos reels apparaîtront ici.</string>
     <string name="empty_my_reels">Vous n’avez encore partagé aucun reel.</string>
     <string name="empty_reels">Aucun reel pour l’instant.</string>
@@ -35,8 +37,10 @@
     <string name="err_github">Erreur GitHub (%1$d)</string>
     <string name="err_login_denied">La connexion a été refusée.</string>
     <string name="err_login_failed">Échec de la connexion.</string>
+    <string name="err_login_required">Connectez-vous pour faire cela.</string>
     <string name="err_media_repo">Impossible de créer votre dépôt reels-media</string>
     <string name="err_offline">Impossible de joindre GitHub. Vérifiez votre connexion internet et que Reelix peut utiliser les données mobiles et le Wi-Fi.</string>
+    <string name="err_public_feed">Impossible de charger le fil public.</string>
     <string name="err_release">Impossible de créer la release média</string>
     <string name="err_session">Votre session a expiré. Reconnectez-vous.</string>
     <string name="err_ssl">La connexion sécurisée a échoué. Vérifiez votre réseau ou la date et l’heure du téléphone.</string>
@@ -52,7 +56,10 @@
     <string name="follow">Suivre</string>
     <string name="following_button">Abonné</string>
     <string name="gallery">Galerie</string>
+    <string name="guest_desc">Connectez-vous avec GitHub pour aimer, commenter, suivre des personnes et partager vos propres reels. Vous pouvez continuer à regarder sans compte.</string>
+    <string name="guest_title">Rejoignez Reelix</string>
     <string name="inbox">Boîte de réception</string>
+    <string name="inbox_guest">Connectez-vous pour voir les j’aime et commentaires sur vos reels.</string>
     <string name="language_system">Langue du système</string>
     <string name="less">moins</string>
     <string name="like">J’aime</string>
@@ -117,6 +124,8 @@
     <string name="share">Partager</string>
     <string name="share_reel">Publier</string>
     <string name="share_text">\@%1$s sur Reelix : %2$s</string>
+    <string name="sign_in">Se connecter</string>
+    <string name="sign_in_to_comment">Connectez-vous pour commenter</string>
     <string name="sound">Son</string>
     <string name="stage_done">Publié !</string>
     <string name="stage_posting">Création de la publication…</string>

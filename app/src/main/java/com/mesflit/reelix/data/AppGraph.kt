@@ -37,9 +37,17 @@ object AppGraph {
         api = GitHubApi { tokens.token.value }
         settings = SettingsStore(app)
         interactions = InteractionStore(app)
-        repo = ReelRepository(api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY) { interactions.isDead(it) }
+        repo = ReelRepository(
+            api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY,
+            isHidden = { interactions.isDead(it) },
+            publicFeed = PublicFeed(api.http, BuildConfig.WEB_URL + "feed.json"),
+            isGuest = { isGuest() },
+        )
         social = Social(repo, SavedStore(app))
     }
+
+    /** Giriş yapılmamış: sadece izleme. */
+    fun isGuest() = tokens.token.value == null
 
     fun logout() {
         tokens.set(null)

@@ -25,7 +25,11 @@ android {
         resourceConfigurations += listOf("en", "tr", "es", "pt-rBR", "fr", "de", "it", "ru", "in")
 
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"${cfg("OAUTH_CLIENT_ID", "Ov23liXZYeKLBuAxKqcJ")}\"")
-        buildConfigField("String", "FEED_REPO", "\"${cfg("REELS_FEED_REPO", "mesflit/reelix-feed")}\"")
+        val feedRepo = cfg("REELS_FEED_REPO", "mesflit/reelix-feed")
+        buildConfigField("String", "FEED_REPO", "\"$feedRepo\"")
+        // Web sürümü ve herkese açık feed.json (GitHub Pages)
+        val webUrl = cfg("REELS_WEB_URL", "https://${feedRepo.substringBefore('/')}.github.io/${feedRepo.substringAfter('/')}/")
+        buildConfigField("String", "WEB_URL", "\"$webUrl\"")
         buildConfigField("String", "FEED_CATEGORY", "\"${cfg("REELS_FEED_CATEGORY", "Reels")}\"")
     }
 

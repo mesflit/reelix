@@ -21,7 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -63,7 +67,7 @@ import com.mesflit.reelix.data.userMessage
 import java.io.IOException
 
 @Composable
-fun LoginScreen(vm: LoginViewModel = viewModel()) {
+fun LoginScreen(onSkip: (() -> Unit)? = null, vm: LoginViewModel = viewModel()) {
     val s by vm.state.collectAsState()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
@@ -180,6 +184,12 @@ fun LoginScreen(vm: LoginViewModel = viewModel()) {
                         enabled = token.isNotBlank() && !s.busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.login_with_token)) }
+
+                    if (onSkip != null) {
+                        TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.continue_as_guest))
+                        }
+                    }
                 }
 
                 s.error?.let { err ->
@@ -214,6 +224,42 @@ fun ErrorCard(text: String, offline: Boolean = false, modifier: Modifier = Modif
                 Icon(Icons.Filled.WifiOff, null, modifier = Modifier.padding(end = 12.dp))
             }
             Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Misafir kullanıcıya giriş gerektiren sekmelerde gösterilen kart. */
+@Composable
+fun GuestPrompt(@androidx.annotation.StringRes desc: Int, showSettings: Boolean = false) {
+    val nav = LocalNav.current
+    Surface(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().statusBarsPadding()) {
+            if (showSettings) {
+                androidx.compose.material3.IconButton(
+                    onClick = { nav.push(Route.Settings) },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+                ) { Icon(Icons.Filled.Settings, stringResource(R.string.settings)) }
+            }
+            Column(
+                Modifier.align(Alignment.Center).widthIn(max = 420.dp).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    Modifier.size(72.dp).background(Brush.linearGradient(listOf(Pink, Violet)), RoundedCornerShape(22.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Person, null, tint = Color.White, modifier = Modifier.size(40.dp)) }
+                Text(stringResource(R.string.guest_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(desc),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Button(onClick = { nav.push(Route.Login) }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Text(stringResource(R.string.sign_in))
+                }
+            }
         }
     }
 }

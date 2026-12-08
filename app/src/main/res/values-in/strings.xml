@@ -10,6 +10,7 @@
     <string name="caption_hint">Gunakan #tagar dan @sebutan · %1$d/1000</string>
     <string name="clear">Hapus</string>
     <string name="close">Tutup</string>
+    <string name="continue_as_guest">Lanjut tanpa masuk</string>
     <string name="copy">Salin</string>
     <string name="copy_link">Salin tautan</string>
     <string name="download_video">Unduh video</string>
@@ -17,6 +18,7 @@
     <string name="empty_comments">Belum ada komentar. Jadilah yang pertama!</string>
     <string name="empty_feed">Belum ada reel. Bagikan yang pertama!</string>
     <string name="empty_following">Orang yang Anda ikuti belum memposting reel.\nTemukan akun baru di Jelajahi!</string>
+    <string name="empty_following_guest">Masuk untuk melihat reel dari orang yang Anda ikuti.</string>
     <string name="empty_inbox">Belum ada notifikasi.\nSuka dan komentar pada reel Anda akan muncul di sini.</string>
     <string name="empty_my_reels">Anda belum membagikan reel.</string>
     <string name="empty_reels">Belum ada reel.</string>
@@ -35,8 +37,10 @@
     <string name="err_github">Kesalahan GitHub (%1$d)</string>
     <string name="err_login_denied">Masuk ditolak.</string>
     <string name="err_login_failed">Gagal masuk.</string>
+    <string name="err_login_required">Masuk untuk melakukan ini.</string>
     <string name="err_media_repo">Tidak dapat membuat repositori reels-media Anda</string>
     <string name="err_offline">Tidak dapat menjangkau GitHub. Periksa koneksi internet dan pastikan Reelix diizinkan memakai data seluler dan Wi-Fi.</string>
+    <string name="err_public_feed">Tidak dapat memuat feed publik.</string>
     <string name="err_release">Tidak dapat membuat rilis media</string>
     <string name="err_session">Sesi Anda berakhir. Silakan masuk lagi.</string>
     <string name="err_ssl">Koneksi aman gagal. Periksa jaringan atau tanggal dan waktu ponsel.</string>
@@ -52,7 +56,10 @@
     <string name="follow">Ikuti</string>
     <string name="following_button">Mengikuti</string>
     <string name="gallery">Galeri</string>
+    <string name="guest_desc">Masuk dengan GitHub untuk menyukai, berkomentar, mengikuti orang, dan membagikan reel Anda sendiri. Anda tetap bisa menonton tanpa akun.</string>
+    <string name="guest_title">Bergabung dengan Reelix</string>
     <string name="inbox">Kotak masuk</string>
+    <string name="inbox_guest">Masuk untuk melihat suka dan komentar pada reel Anda.</string>
     <string name="language_system">Default sistem</string>
     <string name="less">lebih sedikit</string>
     <string name="like">Suka</string>
@@ -117,6 +124,8 @@
     <string name="share">Bagikan</string>
     <string name="share_reel">Posting</string>
     <string name="share_text">\@%1$s di Reelix: %2$s</string>
+    <string name="sign_in">Masuk</string>
+    <string name="sign_in_to_comment">Masuk untuk berkomentar</string>
     <string name="sound">Suara</string>
     <string name="stage_done">Dibagikan!</string>
     <string name="stage_posting">Membuat postingan…</string>

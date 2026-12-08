@@ -113,6 +113,7 @@ object ReelOps {
     private val scope = MainScope()
 
     fun toggleLike(reel: Reel, patch: (String, (Reel) -> Reel) -> Unit) {
+        if (AppGraph.social.needsLogin()) return
         val target = !reel.liked
         patch(reel.id) { it.copy(liked = target, likes = (it.likes + if (target) 1 else -1).coerceAtLeast(0)) }
         AppGraph.interactions.recordLike(reel.id, reel.author, target)
@@ -295,7 +296,7 @@ fun ReelPager(
             val share = {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_text, reel.author, reel.url))
+                    putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_text, reel.author, webLink(reel)))
                 }
                 context.startActivity(Intent.createChooser(send, context.getString(R.string.share)))
             }

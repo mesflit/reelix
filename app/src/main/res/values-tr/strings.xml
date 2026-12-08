@@ -10,6 +10,7 @@
     <string name="caption_hint">#etiket ve @kullanıcı kullanabilirsin · %1$d/1000</string>
     <string name="clear">Temizle</string>
     <string name="close">Kapat</string>
+    <string name="continue_as_guest">Giriş yapmadan devam et</string>
     <string name="copy">Kopyala</string>
     <string name="copy_link">Linki kopyala</string>
     <string name="download_video">Videoyu indir</string>
@@ -17,6 +18,7 @@
     <string name="empty_comments">Henüz yorum yok. İlk yorumu sen yaz!</string>
     <string name="empty_feed">Henüz reel yok. İlkini sen paylaş!</string>
     <string name="empty_following">Takip ettiğin kişilerin henüz reeli yok.\nKeşfet\'ten yeni hesaplar bul!</string>
+    <string name="empty_following_guest">Takip ettiğin kişilerin reellerini görmek için giriş yap.</string>
     <string name="empty_inbox">Henüz bildirim yok.\nReellerine gelen beğeni ve yorumlar burada görünür.</string>
     <string name="empty_my_reels">Henüz reel paylaşmadın.</string>
     <string name="empty_reels">Henüz reel yok.</string>
@@ -35,8 +37,10 @@
     <string name="err_github">GitHub hatası (%1$d)</string>
     <string name="err_login_denied">Giriş reddedildi.</string>
     <string name="err_login_failed">Giriş başarısız.</string>
+    <string name="err_login_required">Bunun için giriş yapmalısın.</string>
     <string name="err_media_repo">reels-media reposu oluşturulamadı</string>
     <string name="err_offline">GitHub\'a ulaşılamıyor. İnternet bağlantını kontrol et ve Reelix\'in mobil veri ile Wi-Fi kullanmasına izin verildiğinden emin ol.</string>
+    <string name="err_public_feed">Herkese açık akış yüklenemedi.</string>
     <string name="err_release">Medya release\'i oluşturulamadı</string>
     <string name="err_session">Oturumun sona erdi. Lütfen tekrar giriş yap.</string>
     <string name="err_ssl">Güvenli bağlantı kurulamadı. Ağını veya telefonun tarih ve saatini kontrol et.</string>
@@ -52,7 +56,10 @@
     <string name="follow">Takip et</string>
     <string name="following_button">Takiptesin</string>
     <string name="gallery">Galeri</string>
+    <string name="guest_desc">Beğenmek, yorum yapmak, takip etmek ve kendi reellerini paylaşmak için GitHub ile giriş yap. Hesap olmadan izlemeye devam edebilirsin.</string>
+    <string name="guest_title">Reelix\'e katıl</string>
     <string name="inbox">Gelen kutusu</string>
+    <string name="inbox_guest">Reellerine gelen beğeni ve yorumları görmek için giriş yap.</string>
     <string name="language_system">Sistem dili</string>
     <string name="less">daha az</string>
     <string name="like">Beğen</string>
@@ -117,6 +124,8 @@
     <string name="share">Paylaş</string>
     <string name="share_reel">Paylaş</string>
     <string name="share_text">\@%1$s Reelix\'te: %2$s</string>
+    <string name="sign_in">Giriş yap</string>
+    <string name="sign_in_to_comment">Yorum yapmak için giriş yap</string>
     <string name="sound">Ses</string>
     <string name="stage_done">Paylaşıldı!</string>
     <string name="stage_posting">Gönderi oluşturuluyor…</string>

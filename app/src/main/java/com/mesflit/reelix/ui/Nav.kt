@@ -11,6 +11,7 @@ sealed interface Route {
     data class Profile(val login: String) : Route
     data class Viewer(val reels: List<Reel>, val start: Int) : Route
     data object Settings : Route
+    data object Login : Route
     data class Search(val query: String) : Route
 }
 

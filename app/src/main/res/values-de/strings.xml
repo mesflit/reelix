@@ -10,6 +10,7 @@
     <string name="caption_hint">Nutze #Hashtags und @Erwähnungen · %1$d/1000</string>
     <string name="clear">Löschen</string>
     <string name="close">Schließen</string>
+    <string name="continue_as_guest">Ohne Anmeldung fortfahren</string>
     <string name="copy">Kopieren</string>
     <string name="copy_link">Link kopieren</string>
     <string name="download_video">Video herunterladen</string>
@@ -17,6 +18,7 @@
     <string name="empty_comments">Noch keine Kommentare. Schreib den ersten!</string>
     <string name="empty_feed">Noch keine Reels. Teile das erste!</string>
     <string name="empty_following">Die Leute, denen du folgst, haben noch keine Reels gepostet.\nFinde neue Konten unter Entdecken!</string>
+    <string name="empty_following_guest">Melde dich an, um Reels von Leuten zu sehen, denen du folgst.</string>
     <string name="empty_inbox">Noch keine Benachrichtigungen.\nLikes und Kommentare zu deinen Reels erscheinen hier.</string>
     <string name="empty_my_reels">Du hast noch keine Reels geteilt.</string>
     <string name="empty_reels">Noch keine Reels.</string>
@@ -35,8 +37,10 @@
     <string name="err_github">GitHub-Fehler (%1$d)</string>
     <string name="err_login_denied">Die Anmeldung wurde abgelehnt.</string>
     <string name="err_login_failed">Anmeldung fehlgeschlagen.</string>
+    <string name="err_login_required">Melde dich dafür an.</string>
     <string name="err_media_repo">Dein reels-media-Repository konnte nicht erstellt werden</string>
     <string name="err_offline">GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und ob Reelix mobile Daten und WLAN nutzen darf.</string>
+    <string name="err_public_feed">Öffentlicher Feed konnte nicht geladen werden.</string>
     <string name="err_release">Medien-Release konnte nicht erstellt werden</string>
     <string name="err_session">Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.</string>
     <string name="err_ssl">Sichere Verbindung fehlgeschlagen. Prüfe dein Netzwerk oder Datum und Uhrzeit des Telefons.</string>
@@ -52,7 +56,10 @@
     <string name="follow">Folgen</string>
     <string name="following_button">Folge ich</string>
     <string name="gallery">Galerie</string>
+    <string name="guest_desc">Melde dich mit GitHub an, um zu liken, zu kommentieren, Leuten zu folgen und eigene Reels zu teilen. Ansehen kannst du auch ohne Konto.</string>
+    <string name="guest_title">Mach mit bei Reelix</string>
     <string name="inbox">Posteingang</string>
+    <string name="inbox_guest">Melde dich an, um Likes und Kommentare zu deinen Reels zu sehen.</string>
     <string name="language_system">Systemstandard</string>
     <string name="less">weniger</string>
     <string name="like">Gefällt mir</string>
@@ -117,6 +124,8 @@
     <string name="share">Teilen</string>
     <string name="share_reel">Posten</string>
     <string name="share_text">\@%1$s auf Reelix: %2$s</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="sign_in_to_comment">Zum Kommentieren anmelden</string>
     <string name="sound">Ton</string>
     <string name="stage_done">Geteilt!</string>
     <string name="stage_posting">Beitrag wird erstellt…</string>

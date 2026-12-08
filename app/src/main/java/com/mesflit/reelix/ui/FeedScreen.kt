@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mesflit.reelix.R
+import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.userMessage
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -167,7 +168,11 @@ private fun EmptyState(
         )
         Text(
             error?.userMessage(context) ?: stringResource(
-                if (mode == FeedMode.FOLLOWING) R.string.empty_following else R.string.empty_feed,
+                when {
+                    mode == FeedMode.FOLLOWING && AppGraph.isGuest() -> R.string.empty_following_guest
+                    mode == FeedMode.FOLLOWING -> R.string.empty_following
+                    else -> R.string.empty_feed
+                },
             ),
             color = Color.White.copy(alpha = 0.85f),
             style = MaterialTheme.typography.bodyLarge,
@@ -175,7 +180,9 @@ private fun EmptyState(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.refresh), color = Color.White) }
-            if (mode == FeedMode.FOLLOWING) {
+            if (mode == FeedMode.FOLLOWING && AppGraph.isGuest()) {
+                Button(onClick = { AppGraph.social.needsLogin() }) { Text(stringResource(R.string.sign_in)) }
+            } else if (mode == FeedMode.FOLLOWING) {
                 Button(onClick = onExplore) { Text(stringResource(R.string.nav_explore)) }
             } else {
                 Button(onClick = onUpload) { Text(stringResource(R.string.upload_reel)) }

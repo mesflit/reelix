@@ -10,6 +10,7 @@
     <string name="caption_hint">Use #hashtags e @menções · %1$d/1000</string>
     <string name="clear">Limpar</string>
     <string name="close">Fechar</string>
+    <string name="continue_as_guest">Continuar sem entrar</string>
     <string name="copy">Copiar</string>
     <string name="copy_link">Copiar link</string>
     <string name="download_video">Baixar vídeo</string>
@@ -17,6 +18,7 @@
     <string name="empty_comments">Ainda não há comentários. Seja o primeiro!</string>
     <string name="empty_feed">Ainda não há reels. Compartilhe o primeiro!</string>
     <string name="empty_following">As pessoas que você segue ainda não postaram reels.\nEncontre novas contas em Explorar!</string>
+    <string name="empty_following_guest">Entre para ver reels das pessoas que você segue.</string>
     <string name="empty_inbox">Ainda não há notificações.\nCurtidas e comentários nos seus reels aparecerão aqui.</string>
     <string name="empty_my_reels">Você ainda não compartilhou reels.</string>
     <string name="empty_reels">Ainda não há reels.</string>
@@ -35,8 +37,10 @@
     <string name="err_github">Erro do GitHub (%1$d)</string>
     <string name="err_login_denied">O login foi negado.</string>
     <string name="err_login_failed">Falha no login.</string>
+    <string name="err_login_required">Entre para fazer isso.</string>
     <string name="err_media_repo">Não foi possível criar seu repositório reels-media</string>
     <string name="err_offline">Não foi possível acessar o GitHub. Verifique sua internet e se o Reelix pode usar dados móveis e Wi-Fi.</string>
+    <string name="err_public_feed">Não foi possível carregar o feed público.</string>
     <string name="err_release">Não foi possível criar a release de mídia</string>
     <string name="err_session">Sua sessão expirou. Entre novamente.</string>
     <string name="err_ssl">Falha na conexão segura. Verifique sua rede ou a data e hora do celular.</string>
@@ -52,7 +56,10 @@
     <string name="follow">Seguir</string>
     <string name="following_button">Seguindo</string>
     <string name="gallery">Galeria</string>
+    <string name="guest_desc">Entre com o GitHub para curtir, comentar, seguir pessoas e compartilhar seus próprios reels. Você pode continuar assistindo sem conta.</string>
+    <string name="guest_title">Entre no Reelix</string>
     <string name="inbox">Caixa de entrada</string>
+    <string name="inbox_guest">Entre para ver curtidas e comentários nos seus reels.</string>
     <string name="language_system">Padrão do sistema</string>
     <string name="less">menos</string>
     <string name="like">Curtir</string>
@@ -117,6 +124,8 @@
     <string name="share">Compartilhar</string>
     <string name="share_reel">Publicar</string>
     <string name="share_text">\@%1$s no Reelix: %2$s</string>
+    <string name="sign_in">Entrar</string>
+    <string name="sign_in_to_comment">Entre para comentar</string>
     <string name="sound">Som</string>
     <string name="stage_done">Publicado!</string>
     <string name="stage_posting">Criando publicação…</string>
