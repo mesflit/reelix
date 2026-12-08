@@ -77,6 +77,7 @@
     <string name="max_size">Hingga %1$d MB</string>
     <string name="more">selengkapnya</string>
     <string name="more_options">Opsi lainnya</string>
+    <string name="msg_cache_cleared">Cache video dibersihkan</string>
     <string name="msg_copied">Disalin</string>
     <string name="msg_download_failed">Gagal mengunduh</string>
     <string name="msg_downloading">Mengunduh… (Film/Reelix)</string>
@@ -115,6 +116,8 @@
     <string name="settings">Setelan</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_appearance">Tampilan</string>
+    <string name="settings_data_saver">Penghemat data</string>
+    <string name="settings_data_saver_desc">Di data seluler, jangan memuat video berikutnya lebih dulu dan gunakan buffer lebih kecil</string>
     <string name="settings_dynamic_color">Warna dinamis</string>
     <string name="settings_dynamic_color_desc">Gunakan warna dari wallpaper Anda</string>
     <string name="settings_feed">Feed</string>
@@ -122,6 +125,8 @@
     <string name="settings_source_code">Kode sumber</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Versi %1$s</string>
+    <string name="settings_video_cache">Cache video</string>
+    <string name="settings_video_cache_desc">%1$s terpakai · video yang sudah ditonton tidak diunduh ulang</string>
     <string name="share">Bagikan</string>
     <string name="share_profile">Bagikan profil</string>
     <string name="share_reel">Posting</string>

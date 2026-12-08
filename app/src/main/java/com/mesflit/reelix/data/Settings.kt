@@ -25,6 +25,15 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("onboarded", false)
         set(v) = prefs.edit().putBoolean("onboarded", v).apply()
 
+    /** Mobil veride önden yüklemeyi kapat, tamponu küçült */
+    private val _dataSaver = MutableStateFlow(prefs.getBoolean("data_saver", false))
+    val dataSaver: StateFlow<Boolean> = _dataSaver
+
+    fun setDataSaver(on: Boolean) {
+        prefs.edit().putBoolean("data_saver", on).apply()
+        _dataSaver.value = on
+    }
+
     fun setTheme(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()
         _theme.value = mode

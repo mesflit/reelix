@@ -167,10 +167,9 @@ fun ReelPager(
 
     val player = remember {
         ExoPlayer.Builder(context)
-            // Videolar da uygulamanın HTTP istemcisini (DNS yedeği dahil) kullansın
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(DefaultDataSource.Factory(context, OkHttpDataSource.Factory(AppGraph.api.http))),
-            )
+            // Önce disk önbelleği, yoksa uygulamanın HTTP istemcisi (DNS yedeği dahil)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(AppGraph.videoCache.dataSourceFactory))
+            .setLoadControl(AppGraph.videoCache.loadControl())
             .build().apply { repeatMode = Player.REPEAT_MODE_ONE }
     }
     var paused by remember { mutableStateOf(false) }
@@ -267,6 +266,12 @@ fun ReelPager(
             player.prepare()
             player.play()
         }
+    }
+
+    // Sıradaki reelin başını önden indir (geçiş anında başlasın)
+    val nextUrl = reels.getOrNull(pager.settledPage + 1)?.videoUrl
+    LaunchedEffect(nextUrl) {
+        nextUrl?.let { AppGraph.videoCache.preload(it) }
     }
 
     var progress by remember { mutableFloatStateOf(0f) }

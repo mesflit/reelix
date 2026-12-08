@@ -77,6 +77,7 @@
     <string name="max_size">Até %1$d MB</string>
     <string name="more">mais</string>
     <string name="more_options">Mais opções</string>
+    <string name="msg_cache_cleared">Cache de vídeo limpo</string>
     <string name="msg_copied">Copiado</string>
     <string name="msg_download_failed">Falha no download</string>
     <string name="msg_downloading">Baixando… (Filmes/Reelix)</string>
@@ -115,6 +116,8 @@
     <string name="settings">Configurações</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_appearance">Aparência</string>
+    <string name="settings_data_saver">Economia de dados</string>
+    <string name="settings_data_saver_desc">Nos dados móveis, não pré-carregar o próximo vídeo e usar um buffer menor</string>
     <string name="settings_dynamic_color">Cor dinâmica</string>
     <string name="settings_dynamic_color_desc">Usar as cores do seu papel de parede</string>
     <string name="settings_feed">Feed</string>
@@ -122,6 +125,8 @@
     <string name="settings_source_code">Código-fonte</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Versão %1$s</string>
+    <string name="settings_video_cache">Cache de vídeo</string>
+    <string name="settings_video_cache_desc">%1$s em uso · vídeos assistidos não são baixados de novo</string>
     <string name="share">Compartilhar</string>
     <string name="share_profile">Compartilhar perfil</string>
     <string name="share_reel">Publicar</string>

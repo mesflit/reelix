@@ -77,6 +77,7 @@
     <string name="max_size">До %1$d МБ</string>
     <string name="more">ещё</string>
     <string name="more_options">Другие действия</string>
+    <string name="msg_cache_cleared">Кэш видео очищен</string>
     <string name="msg_copied">Скопировано</string>
     <string name="msg_download_failed">Не удалось скачать</string>
     <string name="msg_downloading">Загрузка… (Фильмы/Reelix)</string>
@@ -115,6 +116,8 @@
     <string name="settings">Настройки</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_appearance">Оформление</string>
+    <string name="settings_data_saver">Экономия трафика</string>
+    <string name="settings_data_saver_desc">В мобильной сети не загружать следующее видео заранее и уменьшить буфер</string>
     <string name="settings_dynamic_color">Динамические цвета</string>
     <string name="settings_dynamic_color_desc">Использовать цвета обоев</string>
     <string name="settings_feed">Лента</string>
@@ -122,6 +125,8 @@
     <string name="settings_source_code">Исходный код</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_version">Версия %1$s</string>
+    <string name="settings_video_cache">Кэш видео</string>
+    <string name="settings_video_cache_desc">Занято %1$s · просмотренные видео не скачиваются повторно</string>
     <string name="share">Поделиться</string>
     <string name="share_profile">Поделиться профилем</string>
     <string name="share_reel">Опубликовать</string>

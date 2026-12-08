@@ -30,6 +30,8 @@ object AppGraph {
         private set
     lateinit var settings: SettingsStore
         private set
+    lateinit var videoCache: VideoCache
+        private set
 
     fun init(context: Context) {
         val app = context.applicationContext
@@ -37,6 +39,7 @@ object AppGraph {
         api = GitHubApi { tokens.token.value }
         settings = SettingsStore(app)
         interactions = InteractionStore(app)
+        videoCache = VideoCache(app, api, settings)
         repo = ReelRepository(
             api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY,
             isHidden = { interactions.isDead(it) },

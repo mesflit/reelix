@@ -15,6 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataSaverOn
+import androidx.compose.material.icons.filled.Storage
+import android.text.format.Formatter
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -62,6 +66,12 @@ fun SettingsScreen(onBack: () -> Unit) {
     val uri = LocalUriHandler.current
     val theme by settings.theme.collectAsState()
     val dynamic by settings.dynamicColor.collectAsState()
+    val dataSaver by settings.dataSaver.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var cacheBytes by remember { mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        cacheBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppGraph.videoCache.usedBytes() }
+    }
     var languageDialog by remember { mutableStateOf(false) }
     var themeDialog by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -108,6 +118,29 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionHeader(stringResource(R.string.settings_feed))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_data_saver)) },
+                supportingContent = { Text(stringResource(R.string.settings_data_saver_desc)) },
+                leadingContent = { Icon(Icons.Filled.DataSaverOn, null) },
+                trailingContent = { Switch(checked = dataSaver, onCheckedChange = settings::setDataSaver) },
+                modifier = Modifier.clickable { settings.setDataSaver(!dataSaver) },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_video_cache)) },
+                supportingContent = {
+                    Text(stringResource(R.string.settings_video_cache_desc, Formatter.formatShortFileSize(context, cacheBytes)))
+                },
+                leadingContent = { Icon(Icons.Filled.Storage, null) },
+                trailingContent = {
+                    TextButton(onClick = {
+                        scope.launch {
+                            AppGraph.videoCache.clear()
+                            cacheBytes = AppGraph.videoCache.usedBytes()
+                            toast(context, context.getString(R.string.msg_cache_cleared))
+                        }
+                    }) { Text(stringResource(R.string.clear)) }
+                },
+            )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.reset_recommendations)) },
                 supportingContent = { Text(stringResource(R.string.reset_recommendations_desc)) },

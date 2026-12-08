@@ -77,6 +77,7 @@
     <string name="max_size">En fazla %1$d MB</string>
     <string name="more">devamı</string>
     <string name="more_options">Diğer seçenekler</string>
+    <string name="msg_cache_cleared">Video önbelleği temizlendi</string>
     <string name="msg_copied">Kopyalandı</string>
     <string name="msg_download_failed">İndirilemedi</string>
     <string name="msg_downloading">İndiriliyor… (Filmler/Reelix)</string>
@@ -115,6 +116,8 @@
     <string name="settings">Ayarlar</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_appearance">Görünüm</string>
+    <string name="settings_data_saver">Veri tasarrufu</string>
+    <string name="settings_data_saver_desc">Mobil veride sıradaki videoyu önden yükleme ve daha küçük tampon kullan</string>
     <string name="settings_dynamic_color">Dinamik renk</string>
     <string name="settings_dynamic_color_desc">Duvar kağıdındaki renkleri kullan</string>
     <string name="settings_feed">Akış</string>
@@ -122,6 +125,8 @@
     <string name="settings_source_code">Kaynak kod</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Sürüm %1$s</string>
+    <string name="settings_video_cache">Video önbelleği</string>
+    <string name="settings_video_cache_desc">%1$s kullanılıyor · izlenen videolar tekrar indirilmez</string>
     <string name="share">Paylaş</string>
     <string name="share_profile">Profili paylaş</string>
     <string name="share_reel">Paylaş</string>
