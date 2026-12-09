@@ -36,6 +36,8 @@ class PublicFeed(http: OkHttpClient, private val baseUrl: String, cacheDir: File
         val users: String?,
         val blockedUsers: Set<String>,
         val blockedPosts: Set<String>,
+        /** Paylaşımdan sonra yorum atılan "Reelix ping" tartışması (dizinleyiciyi hemen tetikler) */
+        val ping: String? = null,
         /** Eski düzen: sadece feed.json var */
         val legacy: Boolean = false,
     )
@@ -98,6 +100,7 @@ class PublicFeed(http: OkHttpClient, private val baseUrl: String, cacheDir: File
             users = o.str("users"),
             blockedUsers = strings(blocked?.arr("users")).map { it.lowercase() }.toSet(),
             blockedPosts = strings(blocked?.arr("posts")).toSet(),
+            ping = o.str("ping"),
         )
     }
 

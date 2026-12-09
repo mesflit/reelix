@@ -183,7 +183,16 @@ class ReelRepository(
         var page = all.drop(from).take(pageSize)
         if (forYou && from == 0) page = (index().lang(myLang()) + page).distinctBy { it.id }
         page = page.filter(::visible)
-        if (!isGuest()) page = live(page)
+        if (!isGuest()) {
+            page = live(page)
+            // Kendi yeni gönderilerin dizine girmeden de en üstte görünsün
+            if (from == 0) {
+                val generated = runCatching { index().manifest().generated }.getOrDefault("")
+                val mine = runCatching { repoDiscussions(viewerLogin(), 5).map(::parseReel) }.getOrDefault(emptyList())
+                    .filter { it.createdAt > generated && visible(it) && page.none { p -> p.id == it.id } }
+                page = mine + page
+            }
+        }
         val next = from + pageSize
         return FeedPage(withViews(page), next.toString(), more || all.size > next)
     }
@@ -627,6 +636,20 @@ class ReelRepository(
         )
     }
 
+    /**
+     * Dizinleyiciyi hemen çalıştırır: reelix-feed'deki "Reelix ping" tartışmasına kısa bir yorum.
+     * Action yorumu okuyup bu kullanıcının deposunu önce işler, sonra yorumu siler.
+     */
+    private suspend fun ping() {
+        runCatching {
+            val id = index().manifest().ping ?: return
+            api.graphql(
+                "mutation(${D}id: ID!, ${D}b: String!) { addDiscussionComment(input: { discussionId: ${D}id, body: ${D}b }) { comment { id } } }",
+                mapOf("id" to id, "b" to "🔔"),
+            )
+        }
+    }
+
     /** Fotoğraf gönderisi (1-10 fotoğraf) açar. */
     suspend fun createPhotoPost(caption: String, photos: List<String>, login: String): String {
         if (isGuest()) loginRequired()
@@ -647,6 +670,7 @@ class ReelRepository(
                 "body" to ReelFormat.photoBody(caption, photos),
             ),
         )
+        ping()
         return d.obj("createDiscussion")?.obj("discussion")?.str("url").orEmpty()
     }
 
@@ -670,6 +694,7 @@ class ReelRepository(
                 "body" to ReelFormat.body(caption, videoUrl, thumbUrl),
             ),
         )
+        ping()
         return d.obj("createDiscussion")?.obj("discussion")?.str("url").orEmpty()
     }
 
