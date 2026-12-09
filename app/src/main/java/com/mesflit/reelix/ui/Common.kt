@@ -53,6 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.mesflit.reelix.BuildConfig
@@ -71,7 +73,51 @@ fun Avatar(url: String?, size: Dp, modifier: Modifier = Modifier) {
 
 private val tokenRegex = Regex("""(?<![\p{L}\p{N}_])([#@])([\p{L}\p{N}_-]{1,40})""")
 
-/** #etiket ve @kullanıcı tıklanabilir metin. */
+// ---------------------------------------------------------------- Yeni emojiler
+// Telefonun yazı tipinde olmayan (ör. Unicode 17) emojiler Noto emoji resmiyle gösterilir.
+private val glyphPaint = android.graphics.Paint()
+
+private fun looksLikeEmoji(cluster: String): Boolean =
+    cluster.codePoints().anyMatch { cp -> cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF }
+
+private fun missingEmoji(cluster: String): Boolean = looksLikeEmoji(cluster) && !glyphPaint.hasGlyph(cluster)
+
+/** Google Noto emoji resmi (Android'in emoji stili). */
+fun emojiImageUrl(cluster: String): String {
+    val cps = cluster.codePoints().filter { it != 0xFE0F }.toArray().joinToString("_") { Integer.toHexString(it) }
+    return "https://fonts.gstatic.com/s/e/notoemoji/latest/$cps/512.webp"
+}
+
+/** Yedek: Twemoji (Noto'da resmi olmayan birleşik emojiler için). */
+fun emojiFallbackUrl(cluster: String): String {
+    val cps = cluster.codePoints().filter { it != 0xFE0F }.toArray().joinToString("-") { Integer.toHexString(it) }
+    return "https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/72x72/$cps.png"
+}
+
+/** Metni ekler; desteklenmeyen emojileri satır içi resim yer tutucusuyla değiştirir. */
+private fun androidx.compose.ui.text.AnnotatedString.Builder.appendWithEmoji(text: String, missing: MutableSet<String>) {
+    if (text.none { Character.isSurrogate(it) || it.code in 0x2600..0x2BFF }) {
+        append(text)
+        return
+    }
+    val it = android.icu.text.BreakIterator.getCharacterInstance()
+    it.setText(text)
+    var start = it.first()
+    var end = it.next()
+    while (end != android.icu.text.BreakIterator.DONE) {
+        val cluster = text.substring(start, end)
+        if (missingEmoji(cluster)) {
+            missing += cluster
+            appendInlineContent("emoji:$cluster", cluster)
+        } else {
+            append(cluster)
+        }
+        start = end
+        end = it.next()
+    }
+}
+
+/** #etiket ve @kullanıcı tıklanabilir metin (yeni emojiler resim olarak). */
 @Composable
 fun RichText(
     text: String,
@@ -84,11 +130,12 @@ fun RichText(
     /** Metin [maxLines]'a sığmadıysa true */
     onOverflow: (Boolean) -> Unit = {},
 ) {
-    val annotated = remember(text) {
-        buildAnnotatedString {
+    val (annotated, emojis) = remember(text) {
+        val missing = LinkedHashSet<String>()
+        val a = buildAnnotatedString {
             var last = 0
             for (m in tokenRegex.findAll(text)) {
-                append(text.substring(last, m.range.first))
+                appendWithEmoji(text.substring(last, m.range.first), missing)
                 val isTag = m.groupValues[1] == "#"
                 val value = m.groupValues[2]
                 withLink(
@@ -99,7 +146,26 @@ fun RichText(
                 ) { append(m.value) }
                 last = m.range.last + 1
             }
-            append(text.substring(last))
+            appendWithEmoji(text.substring(last), missing)
+        }
+        a to missing.toList()
+    }
+    val inline = remember(emojis) {
+        emojis.associate { cluster ->
+            "emoji:$cluster" to androidx.compose.foundation.text.InlineTextContent(
+                androidx.compose.ui.text.Placeholder(
+                    width = 1.2.em,
+                    height = 1.2.em,
+                    placeholderVerticalAlign = androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter,
+                ),
+            ) {
+                AsyncImage(
+                    model = emojiImageUrl(cluster),
+                    contentDescription = cluster,
+                    error = coil.compose.rememberAsyncImagePainter(emojiFallbackUrl(cluster)),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
     Text(
@@ -108,6 +174,7 @@ fun RichText(
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         style = style,
+        inlineContent = inline,
         onTextLayout = { onOverflow(it.hasVisualOverflow) },
     )
 }

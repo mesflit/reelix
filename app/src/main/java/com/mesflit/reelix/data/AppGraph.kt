@@ -36,7 +36,18 @@ object AppGraph {
     fun init(context: Context) {
         val app = context.applicationContext
         tokens = TokenStore(app)
-        api = GitHubApi { tokens.token.value }
+        api = GitHubApi(
+            token = { tokens.token.value },
+            onUnauthorized = {
+                // Süresi dolmuş/iptal edilmiş anahtar: çıkış yap, misafir moduna geç
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    if (tokens.token.value != null) {
+                        logout()
+                        social.message(com.mesflit.reelix.R.string.err_session)
+                    }
+                }
+            },
+        )
         settings = SettingsStore(app)
         interactions = InteractionStore(app)
         videoCache = VideoCache(app, api, settings)

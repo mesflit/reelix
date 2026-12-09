@@ -125,6 +125,7 @@ class Social(
             _followingLoaded.value = true
             return
         }
+        _followingLoaded.value = false
         scope.launch {
             try {
                 _me.value = repo.viewerLogin()

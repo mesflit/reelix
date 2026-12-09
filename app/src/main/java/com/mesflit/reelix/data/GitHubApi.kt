@@ -77,7 +77,15 @@ fun JsonObject.bool(k: String) = (this[k] as? JsonPrimitive)?.booleanOrNull
 fun JsonArray?.objects(): List<JsonObject> = this.orEmpty().mapNotNull { it as? JsonObject }
 
 /** GitHub REST + GraphQL istemcisi. */
-class GitHubApi(private val token: () -> String?) {
+class GitHubApi(
+    private val token: () -> String?,
+    /** Kayıtlı anahtar GitHub tarafından reddedildi (401): oturum kapatılır. */
+    private val onUnauthorized: () -> Unit = {},
+) {
+    private fun check401(code: Int, tokenOverride: String? = null) {
+        if (code == 401 && tokenOverride == null && token() != null) onUnauthorized()
+    }
+
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .dns(FallbackDns)
@@ -128,6 +136,7 @@ class GitHubApi(private val token: () -> String?) {
                 .build()
             http.newCall(req).execute().use { r ->
                 val el = parse(r.body?.string().orEmpty())
+                check401(r.code)
                 if (!r.isSuccessful) throw httpError(r.code, el)
                 val obj = el as? JsonObject ?: throw appError(r.code, R.string.err_empty_response)
                 val errors = obj.arr("errors").objects()
@@ -149,6 +158,7 @@ class GitHubApi(private val token: () -> String?) {
             ?: if (method == "GET" || method == "DELETE") null else "".toRequestBody(jsonType)
         val req = Request.Builder().url(url).method(method, reqBody).common(tokenOverride).build()
         http.newCall(req).execute().use { r ->
+            check401(r.code, tokenOverride)
             RestResult(r.code, parse(r.body?.string().orEmpty()))
         }
     }
@@ -158,6 +168,7 @@ class GitHubApi(private val token: () -> String?) {
         val req = Request.Builder().url(url).post(body).common().build()
         http.newCall(req).execute().use { r ->
             val el = parse(r.body?.string().orEmpty())
+            check401(r.code)
             if (!r.isSuccessful) throw httpError(r.code, el)
             el?.jsonObject ?: throw appError(r.code, R.string.err_empty_response)
         }

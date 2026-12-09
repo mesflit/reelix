@@ -225,7 +225,7 @@ private fun Root() {
                         Tab.ME -> when {
                             guest -> GuestPrompt(R.string.guest_desc, showSettings = true)
                             me != null -> ProfileScreen(me!!, onBack = null)
-                            else -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                            else -> MeLoading()
                         }
                     }
                 }
@@ -291,5 +291,29 @@ private fun ViewerScreen(route: Route.Viewer, onBack: () -> Unit) {
                 ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
             },
         )
+    }
+}
+
+/** Profil yüklenirken; yüklenemediyse tekrar deneme ve ayarlara erişim. */
+@Composable
+private fun MeLoading() {
+    val nav = com.mesflit.reelix.ui.LocalNav.current
+    val loaded by AppGraph.social.followingLoaded.collectAsState()
+    Box(Modifier.fillMaxSize()) {
+        if (!loaded) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        } else {
+            androidx.compose.foundation.layout.Column(
+                Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                androidx.compose.material3.Button(onClick = { AppGraph.social.load() }) {
+                    Text(stringResource(R.string.retry))
+                }
+                androidx.compose.material3.TextButton(onClick = { nav.push(Route.Settings) }) {
+                    Text(stringResource(R.string.settings))
+                }
+            }
+        }
     }
 }
