@@ -31,8 +31,29 @@ object VideoEditor {
     /** Sıkıştırmada kısa kenar hedefi (720p) ve bit hızı (kısa dikey videolar için yeterli, trafiği düşük tutar) */
     private const val SHORT_SIDE = 720
     private const val BITRATE = 1_600_000
+    /** 50/60 FPS videolar için (iki kat kare, akıcılık korunur) */
+    private const val BITRATE_HIGH_FPS = 2_400_000
+    /** 90/120/240 FPS videolar sıkıştırırken 60'a indirilir */
+    private const val MAX_FPS = 60f
 
-    data class Meta(val durationMs: Long, val width: Int, val height: Int)
+    data class Meta(val durationMs: Long, val width: Int, val height: Int, val fps: Float = 0f)
+
+    /** Videonun kare hızı (bilinmiyorsa 0) */
+    private fun frameRate(context: Context, uri: Uri): Float = runCatching {
+        val ex = android.media.MediaExtractor()
+        try {
+            ex.setDataSource(context, uri, null)
+            (0 until ex.trackCount).map { ex.getTrackFormat(it) }
+                .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                ?.let { f ->
+                    if (!f.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) 0f
+                    else runCatching { f.getInteger(android.media.MediaFormat.KEY_FRAME_RATE).toFloat() }
+                        .getOrElse { f.getFloat(android.media.MediaFormat.KEY_FRAME_RATE) }
+                } ?: 0f
+        } finally {
+            ex.release()
+        }
+    }.getOrDefault(0f)
 
     fun meta(context: Context, uri: Uri): Meta? = runCatching {
         val m = MediaMetadataRetriever()
@@ -43,7 +64,7 @@ object VideoEditor {
             var h = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             val rot = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             if (rot == 90 || rot == 270) { val t = w; w = h; h = t }
-            Meta(d, w, h)
+            Meta(d, w, h, frameRate(context, uri))
         } finally {
             m.release()
         }
@@ -72,13 +93,21 @@ object VideoEditor {
             .build()
         val item = MediaItem.Builder().setUri(uri).setClippingConfiguration(clip).build()
         val meta = meta(context, uri)
-        val effects = if (compress && meta != null && minOf(meta.width, meta.height) > SHORT_SIDE) {
+        val fps = meta?.fps ?: 0f
+        val video = ArrayList<androidx.media3.common.Effect>()
+        if (compress && meta != null && minOf(meta.width, meta.height) > SHORT_SIDE) {
             val scale = SHORT_SIDE.toFloat() / minOf(meta.width, meta.height)
             // Kodlayıcılar çift boyut ister
             val w = ((meta.width * scale).toInt() / 2) * 2
             val h = ((meta.height * scale).toInt() / 2) * 2
-            Effects(emptyList(), listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)))
-        } else Effects.EMPTY
+            video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)
+        }
+        // Yüksek kare hızlı (ağır çekim kaydı vb.) videolar 60 FPS'e indirilir; 24-60 FPS aynen kalır
+        if (compress && fps > MAX_FPS + 1) {
+            video += androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(MAX_FPS)
+        }
+        val effects = if (video.isEmpty()) Effects.EMPTY else Effects(emptyList(), video)
+        val bitrate = if (fps > 40f) BITRATE_HIGH_FPS else BITRATE
         val edited = EditedMediaItem.Builder(item).setEffects(effects).build()
 
         val builder = Transformer.Builder(context)
@@ -87,7 +116,7 @@ object VideoEditor {
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(
                     DefaultEncoderFactory.Builder(context)
-                        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(BITRATE).build())
+                        .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build())
                         .setEnableFallback(true)
                         .build(),
                 )

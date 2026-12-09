@@ -91,6 +91,20 @@ class ReelixApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)
+        warmUp()
+    }
+
+    /**
+     * Ana iş parçacığını bekletmeden ilk ekranın ihtiyaçlarını arka planda hazırlar:
+     * video önbelleğinin disk dizini, HTTP/TLS, akış manifesti ve resim yükleyici.
+     * Böylece ilk video ve ilk kapaklar açılışta takılmadan gelir.
+     */
+    private fun warmUp() {
+        Thread({
+            runCatching { AppGraph.videoCache.dataSourceFactory }
+            runCatching { coil.Coil.imageLoader(this) }
+            runCatching { kotlinx.coroutines.runBlocking { AppGraph.repo.publicFeed?.manifest() } }
+        }, "reelix-warmup").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
     }
 
     // Resimler de aynı HTTP istemcisini (DNS yedeği dahil) kullansın

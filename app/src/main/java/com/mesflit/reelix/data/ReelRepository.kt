@@ -1,6 +1,7 @@
 package com.mesflit.reelix.data
 
 import com.mesflit.reelix.R
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -194,7 +195,49 @@ class ReelRepository(
             }
         }
         val next = from + pageSize
-        return FeedPage(withViews(page), next.toString(), more || all.size > next)
+        return FeedPage(liveViews(withViews(page)), next.toString(), more || all.size > next)
+    }
+
+    // ------------------------------------------------------------------ izlenme
+
+    private val viewCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Map<String, Int>>>()
+    private val mediaOwner = Regex("""^https://github\.com/([^/]+)/${MediaUploader.MEDIA_REPO}/releases/download/""")
+
+    private fun mediaUrl(r: Reel) = r.videoUrl ?: r.photos.firstOrNull()
+
+    /**
+     * İzlenme = videonun GitHub'daki indirme sayısı. Giriş yapılmışsa doğrudan GitHub'dan
+     * (sahip başına tek istek, 2 dk önbellek) okunur; dizini beklemez, yeni gönderilerde de çalışır.
+     */
+    private suspend fun liveViews(list: List<Reel>): List<Reel> {
+        if (isGuest() || list.isEmpty()) return list
+        val owners = list.mapNotNull { r -> mediaUrl(r)?.let { mediaOwner.find(it)?.groupValues?.get(1) } }.distinct().take(12)
+        val counts = HashMap<String, Int>()
+        kotlinx.coroutines.coroutineScope {
+            owners.map { o ->
+                async {
+                    val cached = viewCache[o.lowercase()]
+                    if (cached != null && System.currentTimeMillis() - cached.first < 120_000) return@async cached.second
+                    val map = HashMap<String, Int>()
+                    for (page in 1..3) {
+                        val res = runCatching { api.rest("GET", "/repos/$o/${MediaUploader.MEDIA_REPO}/releases?per_page=100&page=$page") }
+                            .getOrNull() ?: break
+                        if (!res.ok) break
+                        val arr = res.body as? JsonArray ?: break
+                        arr.objects().forEach { rel ->
+                            rel.arr("assets").objects().forEach { a ->
+                                val u = a.str("browser_download_url") ?: return@forEach
+                                map[u] = a.int("download_count") ?: 0
+                            }
+                        }
+                        if (arr.size < 100) break
+                    }
+                    if (map.isNotEmpty()) viewCache[o.lowercase()] = System.currentTimeMillis() to map
+                    map
+                }
+            }.forEach { counts.putAll(it.await()) }
+        }
+        return list.map { r -> mediaUrl(r)?.let { counts[it] }?.let { r.copy(views = it) } ?: r }
     }
 
     /** Dizindeki (en fazla ~20 dk eski) gönderilerin canlı halini getirir; silinenler düşer. */
@@ -239,7 +282,7 @@ class ReelRepository(
         val set = valid.mapTo(HashSet()) { it.lowercase() }
         val fromIndex = runCatching { index().chrono(300).first }.getOrDefault(emptyList())
             .filter { it.author.lowercase() in set && it.id !in out }
-        return withViews((out.values + live(fromIndex.take(50))).sortedByDescending { it.createdAt })
+        return liveViews(withViews((out.values + live(fromIndex.take(50))).sortedByDescending { it.createdAt }))
     }
 
     /** Paylaşılan linkteki reel. [repo] yoksa eski ortak depo (#/r/123). */
@@ -258,7 +301,7 @@ class ReelRepository(
         )
         val node = d.obj("repository")?.obj("discussion") ?: return null
         if (!accept(node)) return null
-        return parseReel(node).takeIf(::visible)?.let { withViews(listOf(it)).first() }
+        return parseReel(node).takeIf(::visible)?.let { liveViews(withViews(listOf(it))).first() }
     }
 
     suspend fun reelByNumber(number: Int): Reel? = reelAt(null, number)
@@ -359,7 +402,7 @@ class ReelRepository(
                 .filter { tag == null || tag in ReelFormat.hashtags(it.caption) }
         }.getOrDefault(emptyList())
         val merged = (live(local.take(50)) + legacy.filter(::visible)).distinctBy { it.id }
-        return withViews(merged)
+        return liveViews(withViews(merged))
     }
 
     suspend fun userReels(login: String): List<Reel> {
@@ -368,7 +411,7 @@ class ReelRepository(
         val legacy = runCatching {
             searchDiscussions("author:$login sort:created-desc", 60).objects().filter(::accept).map(::parseReel)
         }.getOrDefault(emptyList())
-        return withViews((own + legacy).distinctBy { it.id }.filter(::visible).sortedByDescending { it.createdAt })
+        return liveViews(withViews((own + legacy).distinctBy { it.id }.filter(::visible).sortedByDescending { it.createdAt }))
     }
 
     suspend fun searchUsers(text: String): List<UserHit> {

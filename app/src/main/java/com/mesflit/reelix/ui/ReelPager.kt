@@ -699,7 +699,9 @@ private fun ReelPage(
             // 2. satır: zaman · izlenme
             Text(
                 relativeTime(reel.createdAt) +
-                    if (reel.views > 0) "  ·  " + pluralStringResource(R.plurals.view_count, reel.views, compactCount(reel.views)) else "",
+                    if (reel.views > 0 || (reel.videoUrl ?: reel.photos.firstOrNull())?.contains("/releases/download/") == true) {
+                        "  ·  " + pluralStringResource(R.plurals.view_count, reel.views, compactCount(reel.views))
+                    } else "",
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = 13.sp,
                 maxLines = 1,
