@@ -12,6 +12,7 @@ sealed interface Route {
     data class Viewer(val reels: List<Reel>, val start: Int) : Route
     data object Settings : Route
     data object Login : Route
+    data object History : Route
     data class Search(val query: String) : Route
     data class Follows(val login: String, val followers: Boolean) : Route
     /** collectionId null: tüm kaydedilenler */

@@ -95,6 +95,10 @@ fun CommentsSheet(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri -> if (uri != null) image = uri }
     var sending by remember { mutableStateOf(false) }
+    // Yanıtlanan üst yorum (id, yazar)
+    var replyTo by remember { mutableStateOf<Comment?>(null) }
+    // Yanıtları açık olan yorumlar
+    var openThreads by remember { mutableStateOf(setOf<String>()) }
 
     LaunchedEffect(reel.id) {
         try {
@@ -109,7 +113,18 @@ fun CommentsSheet(
     }
 
     fun patch(id: String, f: (Comment) -> Comment) {
-        comments = comments?.map { if (it.id == id) f(it) else it }
+        comments = comments?.map { top ->
+            if (top.id == id) f(top)
+            else top.copy(replies = top.replies.map { if (it.id == id) f(it) else it })
+        }
+    }
+
+    fun removeLocal(c: Comment) {
+        comments = if (c.parentId == null) comments?.filterNot { it.id == c.id }
+        else comments?.map { top ->
+            if (top.id != c.parentId) top
+            else top.copy(replies = top.replies.filterNot { it.id == c.id }, replyCount = (top.replyCount - 1).coerceAtLeast(0))
+        }
     }
 
     fun toggleLike(c: Comment) {
@@ -152,13 +167,43 @@ fun CommentsSheet(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        items(list, key = { it.id }) { c ->
+                        // Üst yorumlar + açık olan yanıt dizileri
+                        val rows = buildList {
+                            list.forEach { top ->
+                                add(CommentEntry.Item(top))
+                                val n = maxOf(top.replyCount, top.replies.size)
+                                if (n > 0) {
+                                    if (top.id in openThreads) top.replies.forEach { add(CommentEntry.Item(it)) }
+                                    add(CommentEntry.Toggle(top, n))
+                                }
+                            }
+                        }
+                        items(rows, key = { it.key }) { row ->
+                            if (row is CommentEntry.Toggle) {
+                                val open = row.top.id in openThreads
+                                Text(
+                                    if (open) stringResource(R.string.hide_replies)
+                                    else pluralStringResource(R.plurals.view_replies, row.count, row.count),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .padding(start = 44.dp)
+                                        .clickable { openThreads = if (open) openThreads - row.top.id else openThreads + row.top.id },
+                                )
+                                return@items
+                            }
+                            val c = (row as CommentEntry.Item).c
                             CommentRow(
                                 c,
                                 onProfile = { onProfile(c.author) },
                                 onLike = { toggleLike(c) },
                                 onReply = {
-                                    val t = "@${c.author} "
+                                    // Yanıtlar her zaman üst yorumun altına gider (GitHub tek seviye destekler)
+                                    val parent = c.parentId?.let { pid -> list.firstOrNull { it.id == pid } } ?: c
+                                    replyTo = parent
+                                    openThreads = openThreads + parent.id
+                                    val t = if (c.parentId != null) "@${c.author} " else ""
                                     text = TextFieldValue(t, TextRange(t.length))
                                     runCatching { focus.requestFocus() }
                                 },
@@ -170,7 +215,7 @@ fun CommentsSheet(
                                     scope.launch {
                                         try {
                                             AppGraph.repo.deleteComment(c.id)
-                                            comments = comments?.filterNot { it.id == c.id }
+                                            removeLocal(c)
                                             onDeleted()
                                             toast(context, context.getString(R.string.msg_deleted))
                                         } catch (e: CancellationException) {
@@ -194,6 +239,22 @@ fun CommentsSheet(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 ) { Text(stringResource(R.string.sign_in_to_comment)) }
             } else Column {
+            replyTo?.let { target ->
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.replying_to, target.author),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { replyTo = null }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Filled.Close, stringResource(R.string.cancel), modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
             // Seçilen fotoğraf/GIF önizlemesi
             image?.let { uri ->
                 Box(Modifier.padding(start = 16.dp, top = 4.dp)) {
@@ -247,13 +308,22 @@ fun CommentsSheet(
                                     val up = AppGraph.uploader(context)
                                     up.uploadImage(uri, up.login()) { p -> uploadProgress = p }
                                 }
-                                val c = AppGraph.repo.addComment(reel.id, ReelFormat.commentBody(text.text, imageUrl))
+                                val parent = replyTo
+                                val c = AppGraph.repo.addComment(reel.id, ReelFormat.commentBody(text.text, imageUrl), parent?.id)
                                 image = null
-                                val updated = comments.orEmpty() + c
-                                comments = updated
                                 text = TextFieldValue("")
+                                replyTo = null
                                 onAdded()
-                                listState.animateScrollToItem(updated.lastIndex)
+                                if (parent == null) {
+                                    val updated = comments.orEmpty() + c
+                                    comments = updated
+                                    listState.animateScrollToItem(updated.lastIndex)
+                                } else {
+                                    comments = comments?.map {
+                                        if (it.id == parent.id) it.copy(replies = it.replies + c, replyCount = maxOf(it.replyCount, it.replies.size) + 1) else it
+                                    }
+                                    openThreads = openThreads + parent.id
+                                }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -358,14 +428,14 @@ private fun CommentRow(
         }
     }
     Row(
-        Modifier.combinedClickable(
+        Modifier.padding(start = if (c.parentId != null) 44.dp else 0.dp).combinedClickable(
             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
             indication = null,
             onClick = {},
             onLongClick = { menu = true },
         ),
     ) {
-        Avatar(c.avatarUrl, 34.dp, Modifier.clickable(onClick = onProfile))
+        Avatar(c.avatarUrl, if (c.parentId != null) 26.dp else 34.dp, Modifier.clickable(onClick = onProfile))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -430,4 +500,10 @@ private fun CommentRow(
         }
     }
     }
+}
+
+private sealed interface CommentEntry {
+    val key: String
+    data class Item(val c: Comment) : CommentEntry { override val key get() = c.id }
+    data class Toggle(val top: Comment, val count: Int) : CommentEntry { override val key get() = "t:" + top.id }
 }

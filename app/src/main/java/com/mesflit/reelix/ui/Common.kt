@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -208,14 +209,14 @@ fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modif
 }
 
 /** 3 sütunlu reel ızgarası (keşfet, profil, kaydedilenler). */
-fun LazyGridScope.reelTiles(reels: List<Reel>, onClick: (Int) -> Unit) {
+fun LazyGridScope.reelTiles(reels: List<Reel>, pinned: Set<String> = emptySet(), onClick: (Int) -> Unit) {
     items(reels.size, key = { reels[it].id }) { i ->
-        ReelTile(reels[i]) { onClick(i) }
+        ReelTile(reels[i], pinned = reels[i].id in pinned) { onClick(i) }
     }
 }
 
 @Composable
-fun ReelTile(reel: Reel, onClick: () -> Unit) {
+fun ReelTile(reel: Reel, pinned: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier
             .aspectRatio(9f / 16f)
@@ -241,6 +242,12 @@ fun ReelTile(reel: Reel, onClick: () -> Unit) {
                 )
             }
         }
+        if (pinned) {
+            Icon(
+                Icons.Filled.PushPin, null, tint = Color.White,
+                modifier = Modifier.align(Alignment.TopStart).padding(5.dp).size(18.dp),
+            )
+        }
         if (reel.photos.size > 1) {
             Icon(
                 Icons.Filled.Collections, null, tint = Color.White,
@@ -261,8 +268,14 @@ fun ReelTile(reel: Reel, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(13.dp))
-            Text(compactCount(reel.likes), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            // İzlenme varsa onu (TikTok gibi), yoksa beğeniyi göster
+            if (reel.views > 0) {
+                Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                Text(compactCount(reel.views), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            } else {
+                Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Text(compactCount(reel.likes), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

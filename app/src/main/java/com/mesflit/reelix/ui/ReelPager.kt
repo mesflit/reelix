@@ -37,6 +37,9 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.Favorite
@@ -63,6 +66,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -92,6 +96,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -107,6 +112,11 @@ import kotlinx.coroutines.launch
 /** Ses tercihi tüm ekranlarda ortak. */
 object PlayerPrefs {
     var muted by mutableStateOf(false)
+    /** Seçilen oynatma hızı */
+    var speed by mutableFloatStateOf(1f)
+    /** Basılı tutarken geçici 2× */
+    var boosting by mutableStateOf(false)
+    val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 }
 
 /** Reel üzerindeki sunucu işlemleri (iyimser güncelleme + hata olursa geri al). */
@@ -187,6 +197,8 @@ fun ReelPager(
     val following by social.following.collectAsState()
     val saved by social.saved.items.collectAsState()
     val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
+    val savedData by social.saved.data.collectAsState()
+    val pinnedIds = savedData.pinned
 
     val player = remember {
         ExoPlayer.Builder(context)
@@ -199,6 +211,9 @@ fun ReelPager(
     val pausedNow by rememberUpdatedState(paused)
     val muted = PlayerPrefs.muted
     LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
+    LaunchedEffect(PlayerPrefs.speed, PlayerPrefs.boosting) {
+        player.setPlaybackSpeed(if (PlayerPrefs.boosting) 2f else PlayerPrefs.speed)
+    }
 
     var videoAspect by remember { mutableStateOf<Float?>(null) }
     // Oynatma hatası: (reel id, video silinmiş mi)
@@ -270,6 +285,7 @@ fun ReelPager(
         val elapsed = SystemClock.elapsedRealtime() - watching.since
         val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
         AppGraph.interactions.recordView(r.id, r.author, elapsed, duration)
+        if (elapsed >= 1500) AppGraph.history.add(r)
         watching.reel = null
     }
     DisposableEffect(Unit) { onDispose { flushView() } }
@@ -343,6 +359,7 @@ fun ReelPager(
                 isMe = me != null && reel.author.equals(me, ignoreCase = true),
                 following = following.any { it.equals(reel.author, ignoreCase = true) },
                 saved = reel.id in savedIds,
+                pinned = reel.id in pinnedIds,
                 actions = ReelPageActions(
                     togglePause = {
                         paused = !paused
@@ -369,6 +386,13 @@ fun ReelPager(
                     download = { downloadReel(context, reel) },
                     copyLink = { copyLink(context, reel) },
                     delete = { ReelOps.delete(context, reel, onRemove) },
+                    togglePin = {
+                        when (social.saved.togglePin(reel.id)) {
+                            true -> social.message(R.string.msg_pinned)
+                            false -> social.message(R.string.msg_unpinned)
+                            null -> social.message(R.string.err_pin_limit, com.mesflit.reelix.data.SavedStore.MAX_PINNED)
+                        }
+                    },
                 ),
             )
         }
@@ -407,6 +431,7 @@ class ReelPageActions(
     val download: () -> Unit,
     val copyLink: () -> Unit,
     val delete: () -> Unit,
+    val togglePin: () -> Unit,
 )
 
 enum class Failure { GONE, ERROR }
@@ -435,6 +460,7 @@ private fun ReelPage(
     isMe: Boolean,
     following: Boolean,
     saved: Boolean,
+    pinned: Boolean,
     actions: ReelPageActions,
 ) {
     var burst by remember { mutableStateOf(false) }
@@ -447,7 +473,34 @@ private fun ReelPage(
     var expanded by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var speedDialog by remember { mutableStateOf(false) }
     val uri = LocalUriHandler.current
+    if (speedDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { speedDialog = false },
+            title = { Text(stringResource(R.string.playback_speed)) },
+            text = {
+                Column {
+                    PlayerPrefs.SPEEDS.forEach { sp ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { PlayerPrefs.speed = sp; speedDialog = false }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = PlayerPrefs.speed == sp, onClick = null)
+                            Text(
+                                "  " + speedLabel(sp),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { speedDialog = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
     if (confirmDelete) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -502,12 +555,27 @@ private fun ReelPage(
         }
 
         // Dokunma katmanı (video): tek = duraklat, çift = beğen
+        val pressScope = rememberCoroutineScope()
+        val skipTap = remember { booleanArrayOf(false) }
         if (reel.photos.isEmpty()) Box(
             Modifier
                 .fillMaxSize()
                 .pointerInput(reel.id) {
                     detectTapGestures(
-                        onTap = { actions.togglePause() },
+                        // Basılı tut: parmak kalkana kadar 2× hız
+                        onPress = {
+                            val hold = pressScope.launch {
+                                delay(400)
+                                PlayerPrefs.boosting = true
+                            }
+                            tryAwaitRelease()
+                            hold.cancel()
+                            if (PlayerPrefs.boosting) {
+                                PlayerPrefs.boosting = false
+                                skipTap[0] = true
+                            }
+                        },
+                        onTap = { if (skipTap[0]) skipTap[0] = false else actions.togglePause() },
                         onDoubleTap = {
                             burst = true
                             actions.doubleTapLike()
@@ -515,6 +583,19 @@ private fun ReelPage(
                     )
                 },
         )
+        if (active && PlayerPrefs.boosting) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 110.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text(" 2×", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
 
         if (failure != null) {
             Column(
@@ -593,6 +674,12 @@ private fun ReelPage(
                     modifier = Modifier.clickable { actions.profile(reel.author) },
                 )
                 Text("  ·  ${relativeTime(reel.createdAt)}", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                if (reel.views > 0) {
+                    Text(
+                        "  ·  " + pluralStringResource(R.plurals.view_count, reel.views, compactCount(reel.views)),
+                        color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
+                    )
+                }
                 if (!isMe) {
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -674,8 +761,18 @@ private fun ReelPage(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     MenuItem(stringResource(if (reel.photos.isNotEmpty()) R.string.download_photos else R.string.download_video), Icons.Filled.Download) { menu = false; actions.download() }
                     MenuItem(stringResource(R.string.copy_link), Icons.Filled.Link) { menu = false; actions.copyLink() }
+                    if (reel.videoUrl != null) {
+                        MenuItem(
+                            stringResource(R.string.playback_speed) + " · " + speedLabel(PlayerPrefs.speed),
+                            Icons.Filled.Speed,
+                        ) { menu = false; speedDialog = true }
+                    }
                     MenuItem(stringResource(R.string.open_on_github), Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
                     if (isMe) {
+                        MenuItem(
+                            stringResource(if (pinned) R.string.unpin else R.string.pin_to_profile),
+                            Icons.Filled.PushPin,
+                        ) { menu = false; actions.togglePin() }
                         MenuItem(stringResource(R.string.delete), Icons.Filled.Delete) { menu = false; confirmDelete = true }
                     }
                     if (!isMe) {
@@ -773,3 +870,6 @@ private fun PhotoCarousel(photos: List<String>, onDoubleTap: () -> Unit) {
         }
     }
 }
+
+private fun speedLabel(sp: Float): String =
+    (if (sp % 1f == 0f) sp.toInt().toString() else sp.toString().trimEnd('0')) + "×"

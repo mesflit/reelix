@@ -1,5 +1,7 @@
 package com.mesflit.reelix.ui
 
+import androidx.compose.material.icons.filled.ContentCut
+
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -222,6 +224,9 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
             s.info?.let {
                 Text(it, color = Color.Gray, fontSize = 12.sp)
             }
+            if (s.uri != null && s.photos.isEmpty()) {
+                VideoEditControls(s, enabled = !uploading, onTrim = vm::setTrim, onCompress = vm::setCompress)
+            }
 
             OutlinedTextField(
                 value = s.caption,
@@ -243,6 +248,7 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                 Text(
                     when (s.stage) {
                         Stage.PREPARING -> stringResource(R.string.stage_preparing)
+                        Stage.PROCESSING -> stringResource(R.string.stage_processing, (p / 0.4f * 100).toInt().coerceAtMost(100))
                         Stage.UPLOADING -> if (s.photos.isNotEmpty()) {
                             stringResource(R.string.stage_uploading_photos, s.photoIndex, s.photos.size)
                         } else {
@@ -302,4 +308,45 @@ private fun VideoPreview(uri: Uri) {
         update = { it.player = player },
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+/** Kırpma aralığı ve sıkıştırma anahtarı */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun VideoEditControls(
+    s: UploadState,
+    enabled: Boolean,
+    onTrim: (Long, Long) -> Unit,
+    onCompress: (Boolean) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (s.durationMs > 1000) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.ContentCut, null, modifier = Modifier.size(18.dp))
+                Text(
+                    " " + stringResource(R.string.trim) + ": " + clock(s.trimStart) + " – " + clock(s.trimEnd) +
+                        "  (" + clock(s.trimEnd - s.trimStart) + ")",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            androidx.compose.material3.RangeSlider(
+                value = s.trimStart.toFloat()..s.trimEnd.toFloat(),
+                onValueChange = { r -> onTrim(r.start.toLong(), r.endInclusive.toLong()) },
+                valueRange = 0f..s.durationMs.toFloat(),
+                enabled = enabled,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.compress_video), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.compress_video_desc), color = Color.Gray, fontSize = 12.sp)
+            }
+            androidx.compose.material3.Switch(checked = s.compress, onCheckedChange = onCompress, enabled = enabled)
+        }
+    }
+}
+
+private fun clock(ms: Long): String {
+    val t = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(t / 60, t % 60)
 }

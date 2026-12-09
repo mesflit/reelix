@@ -106,11 +106,16 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
     val isFollowing = if (followingLoaded) following.any { it.equals(login, true) } else p?.viewerIsFollowing == true
     val followerDelta = if (p != null && followingLoaded && isFollowing != p.viewerIsFollowing) (if (isFollowing) 1 else -1) else 0
     // Kaydedilenler herkese açık: kendi profilinde telefondaki veri, başkasınınkinde collections.json
-    if (tab == 1 && !isMe && p != null) LaunchedEffect(login) {
+    if (!isMe && p != null) LaunchedEffect(login) {
         otherSaved = runCatching { social.saved.loadPublic(login) }.getOrNull() ?: com.mesflit.reelix.data.SavedData()
     }
     val savedData = if (isMe) mySaved else otherSaved
-    val shown: List<Reel> = if (tab == 1) emptyList() else reels.orEmpty()
+    // Sabitlenen reeller en üstte (sabitleme sırasıyla)
+    val pinnedIds = savedData?.pinned.orEmpty()
+    val shown: List<Reel> = if (tab == 1) emptyList() else reels.orEmpty().let { all ->
+        val byId = all.associateBy { it.id }
+        pinnedIds.mapNotNull { byId[it] } + all.filterNot { it.id in pinnedIds }
+    }
 
     Scaffold(
         topBar = {
@@ -294,7 +299,7 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                         }
                     }
                 }
-                reelTiles(shown) { i -> nav.viewer(shown, i) }
+                reelTiles(shown, pinned = pinnedIds.toSet()) { i -> nav.viewer(shown, i) }
             }
         }
     }

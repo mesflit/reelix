@@ -17,6 +17,8 @@ data class Reel(
     val closed: Boolean = false,
     /** Fotoğraf gönderisi: resim linkleri (video yerine) */
     val photos: List<String> = emptyList(),
+    /** Yaklaşık izlenme: video dosyasının indirilme sayısı (feed.json'dan, ~20 dk gecikmeli) */
+    val views: Int = 0,
 )
 
 /** Gösterilecek medyası var mı (video veya fotoğraf) */
@@ -30,6 +32,11 @@ data class Comment(
     val createdAt: String,
     val likes: Int = 0,
     val liked: Boolean = false,
+    /** Yanıtlar (yalnızca üst düzey yorumlarda) */
+    val replies: List<Comment> = emptyList(),
+    val replyCount: Int = 0,
+    /** Bu bir yanıtsa, ait olduğu üst yorumun id'si */
+    val parentId: String? = null,
 )
 
 data class FeedPage(val reels: List<Reel>, val cursor: String?, val hasNext: Boolean)

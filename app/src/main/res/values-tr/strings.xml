@@ -11,8 +11,12 @@
     <string name="caption">Açıklama</string>
     <string name="caption_hint">#etiket ve @kullanıcı kullanabilirsin · %1$d/1000</string>
     <string name="clear">Temizle</string>
+    <string name="clear_history">Geçmişi temizle</string>
+    <string name="clear_history_q">İzleme geçmişi temizlensin mi?</string>
     <string name="close">Kapat</string>
     <string name="collection_name">Koleksiyon adı</string>
+    <string name="compress_video">Videoyu sıkıştır</string>
+    <string name="compress_video_desc">720p, daha küçük dosya, daha hızlı yükleme</string>
     <string name="continue_as_guest">Giriş yapmadan devam et</string>
     <string name="copy">Kopyala</string>
     <string name="copy_link">Linki kopyala</string>
@@ -31,6 +35,7 @@
     <string name="empty_feed">Henüz reel yok. İlkini sen paylaş!</string>
     <string name="empty_following">Takip ettiğin kişilerin henüz reeli yok.\nKeşfet\'ten yeni hesaplar bul!</string>
     <string name="empty_following_guest">Takip ettiğin kişilerin reellerini görmek için giriş yap.</string>
+    <string name="empty_history">İzlediğin reeller burada görünür.</string>
     <string name="empty_inbox">Henüz bildirim yok.\nReellerine gelen beğeni ve yorumlar burada görünür.</string>
     <string name="empty_my_reels">Henüz reel paylaşmadın.</string>
     <string name="empty_reels">Henüz reel yok.</string>
@@ -55,6 +60,7 @@
     <string name="err_login_required">Bunun için giriş yapmalısın.</string>
     <string name="err_media_repo">reels-media reposu oluşturulamadı</string>
     <string name="err_offline">GitHub\'a ulaşılamıyor. İnternet bağlantını kontrol et ve Reelix\'in mobil veri ile Wi-Fi kullanmasına izin verildiğinden emin ol.</string>
+    <string name="err_pin_limit">En fazla %1$d reel sabitleyebilirsin</string>
     <string name="err_public_feed">Herkese açık akış yüklenemedi.</string>
     <string name="err_reel_not_found">Bu reel artık mevcut değil.</string>
     <string name="err_release">Medya release\'i oluşturulamadı</string>
@@ -68,6 +74,7 @@
     <string name="err_user_info">Hesap bilgilerin alınamadı</string>
     <string name="err_user_missing">\@%1$s bulunamadı</string>
     <string name="err_video_open">Video açılamadı.</string>
+    <string name="err_video_process">Video işlenemedi</string>
     <string name="err_video_size_unknown">Video boyutu okunamadı.</string>
     <string name="err_video_too_big">Video en fazla %1$d MB olabilir.</string>
     <string name="follow">Takip et</string>
@@ -75,6 +82,7 @@
     <string name="gallery">Galeri</string>
     <string name="guest_desc">Beğenmek, yorum yapmak, takip etmek ve kendi reellerini paylaşmak için GitHub ile giriş yap. Hesap olmadan izlemeye devam edebilirsin.</string>
     <string name="guest_title">Reelix\'e katıl</string>
+    <string name="hide_replies">Yanıtları gizle</string>
     <string name="inbox">Gelen kutusu</string>
     <string name="inbox_guest">Reellerine gelen beğeni ve yorumları görmek için giriş yap.</string>
     <string name="language_system">Sistem dili</string>
@@ -100,8 +108,10 @@
     <string name="msg_downloading">İndiriliyor… (Filmler/Reelix)</string>
     <string name="msg_link_copied">Link kopyalandı</string>
     <string name="msg_not_interested">Anlaşıldı, bunun gibi daha az göstereceğiz</string>
+    <string name="msg_pinned">Profiline sabitlendi</string>
     <string name="msg_recommendations_reset">Öneriler sıfırlandı</string>
     <string name="msg_saved">Kaydedildi</string>
+    <string name="msg_unpinned">Sabitleme kaldırıldı</string>
     <string name="msg_unsaved">Kaydedilenlerden çıkarıldı</string>
     <string name="nav_explore">Keşfet</string>
     <string name="nav_home">Ana sayfa</string>
@@ -118,6 +128,8 @@
     <string name="photo">Fotoğraf</string>
     <string name="photos_selected">%1$d/%2$d fotoğraf seçildi</string>
     <string name="pick_video">Video seç</string>
+    <string name="pin_to_profile">Profile sabitle</string>
+    <string name="playback_speed">Oynatma hızı</string>
     <string name="popular">Popüler</string>
     <string name="read_more">Devamını oku</string>
     <string name="record">Kaydet</string>
@@ -126,6 +138,7 @@
     <string name="remove">Kaldır</string>
     <string name="rename">Yeniden adlandır</string>
     <string name="reply">Yanıtla</string>
+    <string name="replying_to">\@%1$s kullanıcısına yanıt</string>
     <string name="reset">Sıfırla</string>
     <string name="reset_recommendations">Önerileri sıfırla</string>
     <string name="reset_recommendations_desc">\"Senin için\" akışının bu cihazda öğrendiği izleme alışkanlıkların silinir.</string>
@@ -165,6 +178,7 @@
     <string name="stage_done">Paylaşıldı!</string>
     <string name="stage_posting">Gönderi oluşturuluyor…</string>
     <string name="stage_preparing">Hazırlanıyor…</string>
+    <string name="stage_processing">Video işleniyor… %%%1$d</string>
     <string name="stage_uploading">Video yükleniyor… %%%1$d</string>
     <string name="stage_uploading_photos">Fotoğraflar yükleniyor… %1$d/%2$d</string>
     <string name="stat_followers">Takipçi</string>
@@ -182,6 +196,8 @@
     <string name="time_minutes">%1$d dk</string>
     <string name="time_now">şimdi</string>
     <string name="trending_tags">Gündemdeki etiketler</string>
+    <string name="trim">Kırp</string>
+    <string name="unpin">Sabitlemeyi kaldır</string>
     <string name="upload_notice">Videon, GitHub hesabındaki herkese açık “%1$s” reposuna release dosyası olarak yüklenir ve %2$s reposunda bir Discussion açılır. Paylaştığın her şey herkese açıktır.</string>
     <string name="upload_photos">Fotoğraf</string>
     <string name="upload_reel">Reel yükle</string>
@@ -190,6 +206,8 @@
     <string name="video_error_desc">Bağlantını kontrol et</string>
     <string name="video_removed">Bu video kaldırılmış</string>
     <string name="video_removed_desc">Paylaşan kişi videoyu silmiş</string>
+    <string name="watch_history">İzleme geçmişi</string>
+    <string name="watch_history_desc">Bu cihazda izlediğin reeller</string>
     <string name="write_comment">Yorum ekle…</string>
     <plurals name="comment_count">
         <item quantity="one">%1$s yorum</item>
@@ -198,6 +216,14 @@
     <plurals name="reel_count">
         <item quantity="one">%1$d reel</item>
         <item quantity="other">%1$d reel</item>
+    </plurals>
+    <plurals name="view_count">
+        <item quantity="one">%1$s görüntülenme</item>
+        <item quantity="other">%1$s görüntülenme</item>
+    </plurals>
+    <plurals name="view_replies">
+        <item quantity="one">%1$d yanıtı gör</item>
+        <item quantity="other">%1$d yanıtı gör</item>
     </plurals>
     <string-array name="default_tags">
         <item>reelix</item>

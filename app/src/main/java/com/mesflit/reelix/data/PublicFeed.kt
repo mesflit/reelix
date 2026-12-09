@@ -20,6 +20,7 @@ class PublicFeed(private val http: OkHttpClient, private val url: String) {
         val reels: List<Reel>,
         val comments: Map<String, List<Comment>>,
         val users: Map<String, JsonObject>,
+        val views: Map<String, Int> = emptyMap(),
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -50,15 +51,22 @@ class PublicFeed(private val http: OkHttpClient, private val url: String) {
                 val id = n.str("id") ?: return@mapNotNull null
                 val body = n.str("body").orEmpty()
                 if (ReelFormat.isDeleted(body)) return@mapNotNull null
-                comments[id] = n.arr("recentComments").objects().mapNotNull { c ->
-                    Comment(
-                        id = c.str("id") ?: return@mapNotNull null,
-                        author = c.str("author") ?: "ghost",
-                        avatarUrl = c.str("avatarUrl"),
-                        body = c.str("body").orEmpty(),
-                        createdAt = c.str("createdAt").orEmpty(),
-                        likes = c.int("likes") ?: 0,
+                fun comment(c: JsonObject, parent: String?): Comment? {
+                    val cid = c.str("id") ?: return null
+                    return Comment(
+                    id = cid,
+                    author = c.str("author") ?: "ghost",
+                    avatarUrl = c.str("avatarUrl"),
+                    body = c.str("body").orEmpty(),
+                    createdAt = c.str("createdAt").orEmpty(),
+                    likes = c.int("likes") ?: 0,
+                    parentId = parent,
                     )
+                }
+                comments[id] = n.arr("recentComments").objects().mapNotNull { c ->
+                    val top = comment(c, null) ?: return@mapNotNull null
+                    val rs = c.arr("replies").objects().mapNotNull { comment(it, top.id) }
+                    top.copy(replies = rs, replyCount = rs.size)
                 }
                 Reel(
                     id = id,
@@ -75,11 +83,12 @@ class PublicFeed(private val http: OkHttpClient, private val url: String) {
                     likes = n.int("likes") ?: 0,
                     liked = false,
                     comments = n.int("comments") ?: 0,
+                    views = n.int("views") ?: 0,
                 )
             }
             val users = (root["users"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonObject)?.let { k to it } }?.toMap()
                 ?: emptyMap()
-            Snapshot(reels, comments, users)
+            Snapshot(reels, comments, users, reels.associate { it.id to it.views })
         }
     }
 }

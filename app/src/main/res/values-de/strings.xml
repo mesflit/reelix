@@ -11,8 +11,12 @@
     <string name="caption">Beschreibung</string>
     <string name="caption_hint">Nutze #Hashtags und @Erwähnungen · %1$d/1000</string>
     <string name="clear">Löschen</string>
+    <string name="clear_history">Verlauf löschen</string>
+    <string name="clear_history_q">Wiedergabeverlauf löschen?</string>
     <string name="close">Schließen</string>
     <string name="collection_name">Name der Sammlung</string>
+    <string name="compress_video">Video komprimieren</string>
+    <string name="compress_video_desc">720p, kleinere Datei, schnellerer Upload</string>
     <string name="continue_as_guest">Ohne Anmeldung fortfahren</string>
     <string name="copy">Kopieren</string>
     <string name="copy_link">Link kopieren</string>
@@ -31,6 +35,7 @@
     <string name="empty_feed">Noch keine Reels. Teile das erste!</string>
     <string name="empty_following">Die Leute, denen du folgst, haben noch keine Reels gepostet.\nFinde neue Konten unter Entdecken!</string>
     <string name="empty_following_guest">Melde dich an, um Reels von Leuten zu sehen, denen du folgst.</string>
+    <string name="empty_history">Angesehene Reels erscheinen hier.</string>
     <string name="empty_inbox">Noch keine Benachrichtigungen.\nLikes und Kommentare zu deinen Reels erscheinen hier.</string>
     <string name="empty_my_reels">Du hast noch keine Reels geteilt.</string>
     <string name="empty_reels">Noch keine Reels.</string>
@@ -55,6 +60,7 @@
     <string name="err_login_required">Melde dich dafür an.</string>
     <string name="err_media_repo">Dein reels-media-Repository konnte nicht erstellt werden</string>
     <string name="err_offline">GitHub ist nicht erreichbar. Prüfe deine Internetverbindung und ob Reelix mobile Daten und WLAN nutzen darf.</string>
+    <string name="err_pin_limit">Du kannst bis zu %1$d Reels anheften</string>
     <string name="err_public_feed">Öffentlicher Feed konnte nicht geladen werden.</string>
     <string name="err_reel_not_found">Dieses Reel ist nicht mehr verfügbar.</string>
     <string name="err_release">Medien-Release konnte nicht erstellt werden</string>
@@ -68,6 +74,7 @@
     <string name="err_user_info">Kontoinformationen konnten nicht geladen werden</string>
     <string name="err_user_missing">\@%1$s wurde nicht gefunden</string>
     <string name="err_video_open">Video konnte nicht geöffnet werden.</string>
+    <string name="err_video_process">Video konnte nicht verarbeitet werden</string>
     <string name="err_video_size_unknown">Videogröße konnte nicht gelesen werden.</string>
     <string name="err_video_too_big">Videos dürfen höchstens %1$d MB groß sein.</string>
     <string name="follow">Folgen</string>
@@ -75,6 +82,7 @@
     <string name="gallery">Galerie</string>
     <string name="guest_desc">Melde dich mit GitHub an, um zu liken, zu kommentieren, Leuten zu folgen und eigene Reels zu teilen. Ansehen kannst du auch ohne Konto.</string>
     <string name="guest_title">Mach mit bei Reelix</string>
+    <string name="hide_replies">Antworten ausblenden</string>
     <string name="inbox">Posteingang</string>
     <string name="inbox_guest">Melde dich an, um Likes und Kommentare zu deinen Reels zu sehen.</string>
     <string name="language_system">Systemstandard</string>
@@ -100,8 +108,10 @@
     <string name="msg_downloading">Wird heruntergeladen… (Filme/Reelix)</string>
     <string name="msg_link_copied">Link kopiert</string>
     <string name="msg_not_interested">Verstanden, wir zeigen dir weniger Reels wie dieses</string>
+    <string name="msg_pinned">An dein Profil angeheftet</string>
     <string name="msg_recommendations_reset">Empfehlungen zurückgesetzt</string>
     <string name="msg_saved">Gespeichert</string>
+    <string name="msg_unpinned">Gelöst</string>
     <string name="msg_unsaved">Aus Gespeicherten entfernt</string>
     <string name="nav_explore">Entdecken</string>
     <string name="nav_home">Start</string>
@@ -118,6 +128,8 @@
     <string name="photo">Foto</string>
     <string name="photos_selected">%1$d/%2$d Fotos ausgewählt</string>
     <string name="pick_video">Video auswählen</string>
+    <string name="pin_to_profile">Im Profil anheften</string>
+    <string name="playback_speed">Wiedergabegeschwindigkeit</string>
     <string name="popular">Beliebt</string>
     <string name="read_more">Weiterlesen</string>
     <string name="record">Aufnehmen</string>
@@ -126,6 +138,7 @@
     <string name="remove">Entfernen</string>
     <string name="rename">Umbenennen</string>
     <string name="reply">Antworten</string>
+    <string name="replying_to">Antwort an @%1$s</string>
     <string name="reset">Zurücksetzen</string>
     <string name="reset_recommendations">Empfehlungen zurücksetzen</string>
     <string name="reset_recommendations_desc">Löscht, was der Für-dich-Feed auf diesem Gerät über deine Sehgewohnheiten gelernt hat.</string>
@@ -165,6 +178,7 @@
     <string name="stage_done">Geteilt!</string>
     <string name="stage_posting">Beitrag wird erstellt…</string>
     <string name="stage_preparing">Wird vorbereitet…</string>
+    <string name="stage_processing">Video wird verarbeitet… %1$d %%</string>
     <string name="stage_uploading">Video wird hochgeladen… %1$d %%</string>
     <string name="stage_uploading_photos">Fotos werden hochgeladen… %1$d/%2$d</string>
     <string name="stat_followers">Follower</string>
@@ -182,6 +196,8 @@
     <string name="time_minutes">%1$d Min.</string>
     <string name="time_now">jetzt</string>
     <string name="trending_tags">Angesagte Hashtags</string>
+    <string name="trim">Zuschneiden</string>
+    <string name="unpin">Lösen</string>
     <string name="upload_notice">Dein Video wird als Release-Datei in das öffentliche Repository „%1$s“ deines GitHub-Kontos hochgeladen, und in %2$s wird eine Discussion erstellt. Alles, was du teilst, ist öffentlich.</string>
     <string name="upload_photos">Fotos</string>
     <string name="upload_reel">Reel hochladen</string>
@@ -190,6 +206,8 @@
     <string name="video_error_desc">Prüfe deine Verbindung</string>
     <string name="video_removed">Dieses Video wurde entfernt</string>
     <string name="video_removed_desc">Die Person, die es geteilt hat, hat das Video gelöscht</string>
+    <string name="watch_history">Wiedergabeverlauf</string>
+    <string name="watch_history_desc">Auf diesem Gerät angesehene Reels</string>
     <string name="write_comment">Kommentar hinzufügen…</string>
     <plurals name="comment_count">
         <item quantity="one">%1$s Kommentar</item>
@@ -198,6 +216,14 @@
     <plurals name="reel_count">
         <item quantity="one">%1$d Reel</item>
         <item quantity="other">%1$d Reels</item>
+    </plurals>
+    <plurals name="view_count">
+        <item quantity="one">%1$s Aufruf</item>
+        <item quantity="other">%1$s Aufrufe</item>
+    </plurals>
+    <plurals name="view_replies">
+        <item quantity="one">%1$d Antwort ansehen</item>
+        <item quantity="other">%1$d Antworten ansehen</item>
     </plurals>
     <string-array name="default_tags">
         <item>reelix</item>

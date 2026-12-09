@@ -11,8 +11,12 @@
     <string name="caption">Описание</string>
     <string name="caption_hint">Используйте #хэштеги и @упоминания · %1$d/1000</string>
     <string name="clear">Очистить</string>
+    <string name="clear_history">Очистить историю</string>
+    <string name="clear_history_q">Очистить историю просмотров?</string>
     <string name="close">Закрыть</string>
     <string name="collection_name">Название подборки</string>
+    <string name="compress_video">Сжать видео</string>
+    <string name="compress_video_desc">720p, меньший файл, быстрая загрузка</string>
     <string name="continue_as_guest">Продолжить без входа</string>
     <string name="copy">Копировать</string>
     <string name="copy_link">Копировать ссылку</string>
@@ -31,6 +35,7 @@
     <string name="empty_feed">Рилсов пока нет. Поделитесь первым!</string>
     <string name="empty_following">Люди, на которых вы подписаны, ещё не публиковали рилсы.\nНайдите новые аккаунты в разделе «Интересное»!</string>
     <string name="empty_following_guest">Войдите, чтобы видеть рилсы людей, на которых вы подписаны.</string>
+    <string name="empty_history">Здесь появятся просмотренные рилсы.</string>
     <string name="empty_inbox">Уведомлений пока нет.\nЗдесь появятся лайки и комментарии к вашим рилсам.</string>
     <string name="empty_my_reels">Вы ещё не делились рилсами.</string>
     <string name="empty_reels">Рилсов пока нет.</string>
@@ -55,6 +60,7 @@
     <string name="err_login_required">Для этого нужно войти.</string>
     <string name="err_media_repo">Не удалось создать ваш репозиторий reels-media</string>
     <string name="err_offline">Не удаётся подключиться к GitHub. Проверьте интернет и разрешите Reelix использовать мобильные данные и Wi-Fi.</string>
+    <string name="err_pin_limit">Можно закрепить до %1$d рилсов</string>
     <string name="err_public_feed">Не удалось загрузить общую ленту.</string>
     <string name="err_reel_not_found">Этот рилс больше недоступен.</string>
     <string name="err_release">Не удалось создать релиз с медиа</string>
@@ -68,6 +74,7 @@
     <string name="err_user_info">Не удалось загрузить данные аккаунта</string>
     <string name="err_user_missing">\@%1$s не найден</string>
     <string name="err_video_open">Не удалось открыть видео.</string>
+    <string name="err_video_process">Не удалось обработать видео</string>
     <string name="err_video_size_unknown">Не удалось определить размер видео.</string>
     <string name="err_video_too_big">Размер видео — не более %1$d МБ.</string>
     <string name="follow">Подписаться</string>
@@ -75,6 +82,7 @@
     <string name="gallery">Галерея</string>
     <string name="guest_desc">Войдите через GitHub, чтобы ставить лайки, комментировать, подписываться и делиться своими рилсами. Смотреть можно и без аккаунта.</string>
     <string name="guest_title">Присоединяйтесь к Reelix</string>
+    <string name="hide_replies">Скрыть ответы</string>
     <string name="inbox">Уведомления</string>
     <string name="inbox_guest">Войдите, чтобы видеть лайки и комментарии к вашим рилсам.</string>
     <string name="language_system">Как в системе</string>
@@ -100,8 +108,10 @@
     <string name="msg_downloading">Загрузка… (Фильмы/Reelix)</string>
     <string name="msg_link_copied">Ссылка скопирована</string>
     <string name="msg_not_interested">Понятно, будем показывать меньше похожих рилсов</string>
+    <string name="msg_pinned">Закреплено в профиле</string>
     <string name="msg_recommendations_reset">Рекомендации сброшены</string>
     <string name="msg_saved">Сохранено</string>
+    <string name="msg_unpinned">Откреплено</string>
     <string name="msg_unsaved">Удалено из сохранённого</string>
     <string name="nav_explore">Интересное</string>
     <string name="nav_home">Главная</string>
@@ -118,6 +128,8 @@
     <string name="photo">Фото</string>
     <string name="photos_selected">Выбрано фото: %1$d/%2$d</string>
     <string name="pick_video">Выбрать видео</string>
+    <string name="pin_to_profile">Закрепить в профиле</string>
+    <string name="playback_speed">Скорость воспроизведения</string>
     <string name="popular">Популярное</string>
     <string name="read_more">Читать далее</string>
     <string name="record">Снять</string>
@@ -126,6 +138,7 @@
     <string name="remove">Удалить</string>
     <string name="rename">Переименовать</string>
     <string name="reply">Ответить</string>
+    <string name="replying_to">Ответ @%1$s</string>
     <string name="reset">Сбросить</string>
     <string name="reset_recommendations">Сбросить рекомендации</string>
     <string name="reset_recommendations_desc">Удаляет то, что лента «Для вас» узнала о ваших привычках на этом устройстве.</string>
@@ -165,6 +178,7 @@
     <string name="stage_done">Опубликовано!</string>
     <string name="stage_posting">Создание публикации…</string>
     <string name="stage_preparing">Подготовка…</string>
+    <string name="stage_processing">Обработка видео… %1$d%%</string>
     <string name="stage_uploading">Загрузка видео… %1$d%%</string>
     <string name="stage_uploading_photos">Загрузка фото… %1$d/%2$d</string>
     <string name="stat_followers">Подписчики</string>
@@ -182,6 +196,8 @@
     <string name="time_minutes">%1$d мин</string>
     <string name="time_now">сейчас</string>
     <string name="trending_tags">Популярные хэштеги</string>
+    <string name="trim">Обрезать</string>
+    <string name="unpin">Открепить</string>
     <string name="upload_notice">Видео загружается как файл релиза в публичный репозиторий «%1$s» вашего аккаунта GitHub, а в %2$s создаётся Discussion. Всё, чем вы делитесь, видно всем.</string>
     <string name="upload_photos">Фото</string>
     <string name="upload_reel">Загрузить рилс</string>
@@ -190,6 +206,8 @@
     <string name="video_error_desc">Проверьте подключение</string>
     <string name="video_removed">Это видео удалено</string>
     <string name="video_removed_desc">Автор удалил видео</string>
+    <string name="watch_history">История просмотров</string>
+    <string name="watch_history_desc">Рилсы, просмотренные на этом устройстве</string>
     <string name="write_comment">Добавьте комментарий…</string>
     <plurals name="comment_count">
         <item quantity="one">%1$s комментарий</item>
@@ -202,6 +220,18 @@
         <item quantity="few">%1$d рилса</item>
         <item quantity="many">%1$d рилсов</item>
         <item quantity="other">%1$d рилса</item>
+    </plurals>
+    <plurals name="view_count">
+        <item quantity="one">%1$s просмотр</item>
+        <item quantity="few">%1$s просмотра</item>
+        <item quantity="many">%1$s просмотров</item>
+        <item quantity="other">%1$s просмотра</item>
+    </plurals>
+    <plurals name="view_replies">
+        <item quantity="one">Показать %1$d ответ</item>
+        <item quantity="few">Показать %1$d ответа</item>
+        <item quantity="many">Показать %1$d ответов</item>
+        <item quantity="other">Показать %1$d ответа</item>
     </plurals>
     <string-array name="default_tags">
         <item>reelix</item>

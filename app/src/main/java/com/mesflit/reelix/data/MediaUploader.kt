@@ -39,6 +39,10 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
     fun info(uri: Uri): VideoInfo {
         var name = "video"
         var size = -1L
+        if (uri.scheme == "file") {
+            val f = java.io.File(uri.path.orEmpty())
+            return VideoInfo(f.name, f.length(), "video/mp4")
+        }
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
             ?.use { c ->
                 if (c.moveToFirst()) {

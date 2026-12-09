@@ -32,6 +32,8 @@ object AppGraph {
         private set
     lateinit var videoCache: VideoCache
         private set
+    lateinit var history: HistoryStore
+        private set
 
     fun init(context: Context) {
         val app = context.applicationContext
@@ -50,6 +52,7 @@ object AppGraph {
         )
         settings = SettingsStore(app)
         interactions = InteractionStore(app)
+        history = HistoryStore(app)
         videoCache = VideoCache(app, api, settings)
         repo = ReelRepository(
             api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY,
@@ -68,6 +71,7 @@ object AppGraph {
         social.reset()
         // Hesaba ait kaydedilenler bulutta duruyor; telefondaki kopya başka hesaba karışmasın
         social.saved.clearLocal()
+        history.clear()
     }
 
     fun uploader(context: Context) = MediaUploader(api, context.applicationContext)

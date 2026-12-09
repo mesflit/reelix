@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.DataSaverOn
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Storage
@@ -63,6 +64,7 @@ import com.mesflit.reelix.data.ThemeMode
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val settings = AppGraph.settings
+    val nav = LocalNav.current
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val theme by settings.theme.collectAsState()
@@ -149,6 +151,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                         }
                     }) { Text(stringResource(R.string.clear)) }
                 },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.watch_history)) },
+                supportingContent = { Text(stringResource(R.string.watch_history_desc)) },
+                leadingContent = { Icon(Icons.Filled.History, null) },
+                modifier = Modifier.clickable { nav.push(Route.History) },
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.reset_recommendations)) },

@@ -21,6 +21,13 @@ class ReelRepository(
 ) {
     private fun loginRequired(): Nothing = throw appError(401, R.string.err_login_required)
 
+    /** İzlenme sayıları herkese açık feed.json'da; canlı verilere eklenir (hata olursa yok sayılır). */
+    private suspend fun withViews(list: List<Reel>): List<Reel> {
+        if (list.isEmpty()) return list
+        val views = runCatching { publicFeed?.get()?.views }.getOrNull() ?: return list
+        return list.map { r -> views[r.id]?.let { r.copy(views = it) } ?: r }
+    }
+
     val owner = feedRepo.substringBefore('/')
     val name = feedRepo.substringAfter('/')
     private val repoQualifier = "repo:$owner/$name"
@@ -112,7 +119,7 @@ class ReelRepository(
             ?: return FeedPage(emptyList(), null, false)
         val info = conn.obj("pageInfo")
         return FeedPage(
-            reels = conn.arr("nodes").objects().map(::parseReel).filter(::visible),
+            reels = withViews(conn.arr("nodes").objects().map(::parseReel).filter(::visible)),
             cursor = info?.str("endCursor"),
             hasNext = info?.bool("hasNextPage") == true,
         )
@@ -131,7 +138,7 @@ class ReelRepository(
         )
         val n = d.obj("repository")?.obj("discussion") ?: return null
         if (!inCategory(n)) return null
-        return parseReel(n).takeIf(::visible)
+        return parseReel(n).takeIf(::visible)?.let { withViews(listOf(it)).first() }
     }
 
     private fun parseReel(n: JsonObject): Reel {
@@ -196,15 +203,17 @@ class ReelRepository(
             }
         }
         val nodes = searchDiscussions((tag ?: q).replace("\"", ""), 50)
-        return nodes.objects().filter(::inCategory).map(::parseReel).filter(::visible)
+        return withViews(nodes.objects().filter(::inCategory).map(::parseReel).filter(::visible))
             .filter { tag == null || tag in ReelFormat.hashtags(it.caption) }
     }
 
     suspend fun userReels(login: String): List<Reel> =
         if (isGuest()) guest().reels.filter { it.author.equals(login, true) }
-        else searchDiscussions("author:$login sort:created-desc", 60)
-            .objects().filter(::inCategory).map(::parseReel).filter(::visible)
-            .sortedByDescending { it.createdAt }
+        else withViews(
+            searchDiscussions("author:$login sort:created-desc", 60)
+                .objects().filter(::inCategory).map(::parseReel).filter(::visible)
+                .sortedByDescending { it.createdAt },
+        )
 
     suspend fun searchUsers(text: String): List<UserHit> {
         if (isGuest()) {
@@ -336,30 +345,41 @@ class ReelRepository(
             """
             query(${D}id: ID!) {
               node(id: ${D}id) {
-                ... on Discussion { comments(last: 60) { nodes { $commentFields } } }
+                ... on Discussion { comments(last: 60) { nodes {
+                  $commentFields
+                  replies(first: 30) { totalCount nodes { $commentFields } }
+                } } }
               }
             }
             """.trimIndent(),
             mapOf("id" to discussionId),
         )
-        return d.obj("node")?.obj("comments")?.arr("nodes").objects().map(::parseComment)
+        return d.obj("node")?.obj("comments")?.arr("nodes").objects().map { c ->
+            val top = parseComment(c)
+            val r = c.obj("replies")
+            top.copy(
+                replies = r?.arr("nodes").objects().map { parseComment(it).copy(parentId = top.id) },
+                replyCount = r?.int("totalCount") ?: 0,
+            )
+        }
     }
 
-    suspend fun addComment(discussionId: String, body: String): Comment {
+    /** replyTo verilirse, o üst düzey yorumun altına yanıt olarak eklenir. */
+    suspend fun addComment(discussionId: String, body: String, replyTo: String? = null): Comment {
         if (isGuest()) loginRequired()
         val d = api.graphql(
             """
-            mutation(${D}id: ID!, ${D}body: String!) {
-              addDiscussionComment(input: { discussionId: ${D}id, body: ${D}body }) {
+            mutation(${D}id: ID!, ${D}body: String!, ${D}reply: ID) {
+              addDiscussionComment(input: { discussionId: ${D}id, body: ${D}body, replyToId: ${D}reply }) {
                 comment { $commentFields }
               }
             }
             """.trimIndent(),
-            mapOf("id" to discussionId, "body" to body),
+            mapOf("id" to discussionId, "body" to body, "reply" to replyTo),
         )
         val c = d.obj("addDiscussionComment")?.obj("comment")
             ?: throw appError(200, R.string.err_comment_failed)
-        return parseComment(c)
+        return parseComment(c).copy(parentId = replyTo)
     }
 
     private fun parseComment(c: JsonObject): Comment {

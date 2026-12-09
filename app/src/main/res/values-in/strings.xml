@@ -11,8 +11,12 @@
     <string name="caption">Keterangan</string>
     <string name="caption_hint">Gunakan #tagar dan @sebutan · %1$d/1000</string>
     <string name="clear">Hapus</string>
+    <string name="clear_history">Hapus riwayat</string>
+    <string name="clear_history_q">Hapus riwayat tontonan?</string>
     <string name="close">Tutup</string>
     <string name="collection_name">Nama koleksi</string>
+    <string name="compress_video">Kompres video</string>
+    <string name="compress_video_desc">720p, file lebih kecil, unggah lebih cepat</string>
     <string name="continue_as_guest">Lanjut tanpa masuk</string>
     <string name="copy">Salin</string>
     <string name="copy_link">Salin tautan</string>
@@ -31,6 +35,7 @@
     <string name="empty_feed">Belum ada reel. Bagikan yang pertama!</string>
     <string name="empty_following">Orang yang Anda ikuti belum memposting reel.\nTemukan akun baru di Jelajahi!</string>
     <string name="empty_following_guest">Masuk untuk melihat reel dari orang yang Anda ikuti.</string>
+    <string name="empty_history">Reel yang kamu tonton akan muncul di sini.</string>
     <string name="empty_inbox">Belum ada notifikasi.\nSuka dan komentar pada reel Anda akan muncul di sini.</string>
     <string name="empty_my_reels">Anda belum membagikan reel.</string>
     <string name="empty_reels">Belum ada reel.</string>
@@ -55,6 +60,7 @@
     <string name="err_login_required">Masuk untuk melakukan ini.</string>
     <string name="err_media_repo">Tidak dapat membuat repositori reels-media Anda</string>
     <string name="err_offline">Tidak dapat menjangkau GitHub. Periksa koneksi internet dan pastikan Reelix diizinkan memakai data seluler dan Wi-Fi.</string>
+    <string name="err_pin_limit">Kamu bisa menyematkan hingga %1$d reel</string>
     <string name="err_public_feed">Tidak dapat memuat feed publik.</string>
     <string name="err_reel_not_found">Reel ini sudah tidak tersedia.</string>
     <string name="err_release">Tidak dapat membuat rilis media</string>
@@ -68,6 +74,7 @@
     <string name="err_user_info">Tidak dapat memuat info akun Anda</string>
     <string name="err_user_missing">\@%1$s tidak ditemukan</string>
     <string name="err_video_open">Tidak dapat membuka video.</string>
+    <string name="err_video_process">Video tidak dapat diproses</string>
     <string name="err_video_size_unknown">Tidak dapat membaca ukuran video.</string>
     <string name="err_video_too_big">Ukuran video maksimal %1$d MB.</string>
     <string name="follow">Ikuti</string>
@@ -75,6 +82,7 @@
     <string name="gallery">Galeri</string>
     <string name="guest_desc">Masuk dengan GitHub untuk menyukai, berkomentar, mengikuti orang, dan membagikan reel Anda sendiri. Anda tetap bisa menonton tanpa akun.</string>
     <string name="guest_title">Bergabung dengan Reelix</string>
+    <string name="hide_replies">Sembunyikan balasan</string>
     <string name="inbox">Kotak masuk</string>
     <string name="inbox_guest">Masuk untuk melihat suka dan komentar pada reel Anda.</string>
     <string name="language_system">Default sistem</string>
@@ -100,8 +108,10 @@
     <string name="msg_downloading">Mengunduh… (Film/Reelix)</string>
     <string name="msg_link_copied">Tautan disalin</string>
     <string name="msg_not_interested">Oke, kami akan menampilkan lebih sedikit reel seperti ini</string>
+    <string name="msg_pinned">Disematkan di profilmu</string>
     <string name="msg_recommendations_reset">Rekomendasi diatur ulang</string>
     <string name="msg_saved">Disimpan</string>
+    <string name="msg_unpinned">Sematan dilepas</string>
     <string name="msg_unsaved">Dihapus dari tersimpan</string>
     <string name="nav_explore">Jelajahi</string>
     <string name="nav_home">Beranda</string>
@@ -118,6 +128,8 @@
     <string name="photo">Foto</string>
     <string name="photos_selected">%1$d/%2$d foto dipilih</string>
     <string name="pick_video">Pilih video</string>
+    <string name="pin_to_profile">Sematkan di profil</string>
+    <string name="playback_speed">Kecepatan putar</string>
     <string name="popular">Populer</string>
     <string name="read_more">Baca selengkapnya</string>
     <string name="record">Rekam</string>
@@ -126,6 +138,7 @@
     <string name="remove">Hapus</string>
     <string name="rename">Ganti nama</string>
     <string name="reply">Balas</string>
+    <string name="replying_to">Membalas @%1$s</string>
     <string name="reset">Atur ulang</string>
     <string name="reset_recommendations">Atur ulang rekomendasi</string>
     <string name="reset_recommendations_desc">Menghapus apa yang dipelajari feed Untuk Anda tentang kebiasaan menonton Anda di perangkat ini.</string>
@@ -165,6 +178,7 @@
     <string name="stage_done">Dibagikan!</string>
     <string name="stage_posting">Membuat postingan…</string>
     <string name="stage_preparing">Menyiapkan…</string>
+    <string name="stage_processing">Memproses video… %1$d%%</string>
     <string name="stage_uploading">Mengunggah video… %1$d%%</string>
     <string name="stage_uploading_photos">Mengunggah foto… %1$d/%2$d</string>
     <string name="stat_followers">Pengikut</string>
@@ -182,6 +196,8 @@
     <string name="time_minutes">%1$d mnt</string>
     <string name="time_now">baru saja</string>
     <string name="trending_tags">Tagar populer</string>
+    <string name="trim">Pangkas</string>
+    <string name="unpin">Lepas sematan</string>
     <string name="upload_notice">Video Anda diunggah sebagai file rilis ke repositori publik “%1$s” di akun GitHub Anda, dan sebuah Discussion dibuat di %2$s. Semua yang Anda bagikan bersifat publik.</string>
     <string name="upload_photos">Foto</string>
     <string name="upload_reel">Unggah reel</string>
@@ -190,12 +206,20 @@
     <string name="video_error_desc">Periksa koneksi Anda</string>
     <string name="video_removed">Video ini telah dihapus</string>
     <string name="video_removed_desc">Orang yang membagikannya menghapus video</string>
+    <string name="watch_history">Riwayat tontonan</string>
+    <string name="watch_history_desc">Reel yang kamu tonton di perangkat ini</string>
     <string name="write_comment">Tambahkan komentar…</string>
     <plurals name="comment_count">
         <item quantity="other">%1$s komentar</item>
     </plurals>
     <plurals name="reel_count">
         <item quantity="other">%1$d reel</item>
+    </plurals>
+    <plurals name="view_count">
+        <item quantity="other">%1$s tayangan</item>
+    </plurals>
+    <plurals name="view_replies">
+        <item quantity="other">Lihat %1$d balasan</item>
     </plurals>
     <string-array name="default_tags">
         <item>reelix</item>

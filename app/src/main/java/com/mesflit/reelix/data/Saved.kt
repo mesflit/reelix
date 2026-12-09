@@ -29,6 +29,8 @@ data class SavedCollection(val id: String, val name: String, val reelIds: List<S
 data class SavedData(
     val items: List<Reel> = emptyList(),
     val collections: List<SavedCollection> = emptyList(),
+    /** Profilde en üstte sabitlenen kendi reelleri (en fazla 3) */
+    val pinned: List<String> = emptyList(),
 ) {
     fun reelsOf(c: SavedCollection): List<Reel> {
         val byId = items.associateBy { it.id }
@@ -50,6 +52,7 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
     companion object {
         const val FILE = "collections.json"
         private const val MAX_ITEMS = 2000
+        const val MAX_PINNED = 3
     }
 
     private val prefs = context.getSharedPreferences("saved", Context.MODE_PRIVATE)
@@ -118,6 +121,18 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
 
     fun renameCollection(id: String, name: String) = change { d ->
         d.copy(collections = d.collections.map { if (it.id == id) it.copy(name = name.trim().take(60)) else it })
+    }
+
+    /** Kendi reelini profile sabitler/kaldırır. Sabitlendiyse true; sınır doluysa null. */
+    fun togglePin(reelId: String): Boolean? {
+        val d = _data.value
+        if (reelId in d.pinned) {
+            change { it.copy(pinned = it.pinned - reelId) }
+            return false
+        }
+        if (d.pinned.size >= MAX_PINNED) return null
+        change { it.copy(pinned = listOf(reelId) + it.pinned) }
+        return true
     }
 
     fun deleteCollection(id: String) = change { d -> d.copy(collections = d.collections.filterNot { it.id == id }) }
@@ -189,7 +204,7 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
             val old = cols[c.id]
             cols[c.id] = if (old == null) c else old.copy(reelIds = (old.reelIds + c.reelIds).distinct())
         }
-        return SavedData(items, cols.values.toList())
+        return SavedData(items, cols.values.toList(), (a.pinned + b.pinned).distinct().take(MAX_PINNED))
     }
 
     /** Başka bir kullanıcının herkese açık kaydedilenleri (giriş gerekmez, API kotası harcamaz). */
@@ -227,6 +242,7 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
                 put("cm", JsonPrimitive(r.comments))
             }
         }))
+        put("pinned", JsonArray(d.pinned.map { JsonPrimitive(it) }))
         put("collections", JsonArray(d.collections.map { c ->
             buildJsonObject {
                 put("id", JsonPrimitive(c.id))
@@ -265,7 +281,8 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
                 reelIds = c.arr("items").orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
             )
         }
-        return SavedData(items, collections)
+        val pinned = (root as? JsonObject)?.arr("pinned").orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+        return SavedData(items, collections, pinned)
     }
 
     private fun loadLocal(): SavedData =

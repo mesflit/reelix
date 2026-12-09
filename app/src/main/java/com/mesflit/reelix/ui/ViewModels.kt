@@ -1,5 +1,7 @@
 package com.mesflit.reelix.ui
 
+import com.mesflit.reelix.data.VideoEditor
+
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -271,9 +273,18 @@ data class UploadState(
     val stage: Stage? = null,
     val error: Throwable? = null,
     val done: Boolean = false,
-)
+    /** Video süresi ve kırpma aralığı (ms) */
+    val durationMs: Long = 0,
+    val trimStart: Long = 0,
+    val trimEnd: Long = 0,
+    /** Yüklemeden önce 720p'ye sıkıştır */
+    val compress: Boolean = true,
+    val sizeBytes: Long = -1,
+) {
+    val trimmed: Boolean get() = durationMs > 0 && (trimStart > 0 || trimEnd < durationMs)
+}
 
-enum class Stage { PREPARING, UPLOADING, POSTING, DONE }
+enum class Stage { PREPARING, PROCESSING, UPLOADING, POSTING, DONE }
 
 class UploadViewModel(app: Application) : AndroidViewModel(app) {
     private val uploader = AppGraph.uploader(app)
@@ -290,15 +301,34 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
     fun pick(uri: Uri) {
         val i = uploader.info(uri)
         val mb = if (i.size > 0) String.format(java.util.Locale.ROOT, "%.1f MB", i.size / 1024f / 1024f) else "? MB"
-        val tooBig = i.size > MediaUploader.MAX_BYTES
+        val d = VideoEditor.meta(getApplication(), uri)?.durationMs ?: 0L
         _state.update {
-            it.copy(
+            val s = it.copy(
                 uri = uri,
                 photos = emptyList(),
                 info = "${i.name} · $mb",
-                error = if (tooBig) appError(400, R.string.err_video_too_big, MediaUploader.MAX_BYTES / 1024 / 1024) else null,
+                sizeBytes = i.size,
+                durationMs = d,
+                trimStart = 0,
+                trimEnd = d,
             )
+            s.copy(error = sizeError(s))
         }
+    }
+
+    /** Sıkıştırma/kırpma kapalıyken dosya sınırı aşıyorsa hata */
+    private fun sizeError(s: UploadState): Throwable? =
+        if (!s.compress && !s.trimmed && s.sizeBytes > MediaUploader.MAX_BYTES) {
+            appError(400, R.string.err_video_too_big, MediaUploader.MAX_BYTES / 1024 / 1024)
+        } else null
+
+    fun setCompress(on: Boolean) = _state.update { val s = it.copy(compress = on); s.copy(error = sizeError(s)) }
+
+    fun setTrim(start: Long, end: Long) = _state.update {
+        val a = start.coerceIn(0, it.durationMs)
+        val b = end.coerceIn(a, it.durationMs)
+        val s = it.copy(trimStart = a, trimEnd = b)
+        s.copy(error = sizeError(s))
     }
 
     fun setCaption(text: String) = _state.update { it.copy(caption = text.take(1000)) }
@@ -317,8 +347,17 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(progress = 0f, stage = Stage.PREPARING, error = null) }
             try {
                 val login = uploader.login()
-                val up = uploader.upload(uri, login) { p ->
-                    _state.update { it.copy(progress = p * 0.95f, stage = Stage.UPLOADING) }
+                // Önce cihazda kırp/sıkıştır (ilerlemenin ilk %40'ı)
+                val edit = s.compress || s.trimmed
+                val source = if (edit) {
+                    _state.update { it.copy(stage = Stage.PROCESSING) }
+                    VideoEditor.export(getApplication(), uri, s.trimStart, if (s.trimmed) s.trimEnd else 0L, s.compress) { p ->
+                        _state.update { it.copy(progress = p * 0.4f) }
+                    }
+                } else uri
+                val base = if (edit) 0.4f else 0f
+                val up = uploader.upload(source, login) { p ->
+                    _state.update { it.copy(progress = base + p * (0.95f - base), stage = Stage.UPLOADING) }
                 }
                 _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
                 AppGraph.repo.createReel(s.caption, up.videoUrl, up.thumbUrl, login)
