@@ -85,3 +85,11 @@ Yerel derleme: `./gradlew assembleDebug` (aynı değişkenler ortam değişkeni 
 - Video başına en fazla 200 MB (uygulama sınırı; GitHub release dosyaları 2 GB'a kadar izin veriyor).
 - GraphQL sınırı kullanıcı başına saatte 5000 puan. Normal kullanımda bu sınıra yaklaşılmaz.
 - Paylaşılan her şey herkese açıktır. Silmek için Discussion GitHub'dan, video da `reels-media` release'inden silinir.
+
+## Lisans
+
+Copyright (C) 2026 Mesflit
+
+Bu program özgür yazılımdır: Free Software Foundation'ın yayımladığı **GNU Genel Kamu Lisansı sürüm 3** (veya isteğe bağlı olarak daha sonraki bir sürüm) koşulları altında yeniden dağıtabilir ve/veya değiştirebilirsiniz. Tam metin için [LICENSE](LICENSE) dosyasına bakın.
+
+Kısaca: kodu kullanabilir, değiştirebilir ve dağıtabilirsiniz, ama bu kodu kullanan her uygulama da GPL-3.0 ile açık kaynak olarak yayımlanmalıdır.
