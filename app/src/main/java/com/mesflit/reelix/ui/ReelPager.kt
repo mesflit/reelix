@@ -669,21 +669,17 @@ private fun ReelPage(
                 .padding(start = 14.dp, end = 80.dp, top = 64.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // 1. satır: kullanıcı adı + Takip et (buton hiçbir zaman sıkışmaz, uzun ad kısaltılır)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "@${reel.author}",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    modifier = Modifier.clickable { actions.profile(reel.author) },
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).clickable { actions.profile(reel.author) },
                 )
-                Text("  ·  ${relativeTime(reel.createdAt)}", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
-                if (reel.views > 0) {
-                    Text(
-                        "  ·  " + pluralStringResource(R.plurals.view_count, reel.views, compactCount(reel.views)),
-                        color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
-                    )
-                }
                 if (!isMe) {
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -691,6 +687,8 @@ private fun ReelPage(
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier
                             .border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                             .clickable(onClick = actions.follow)
@@ -698,6 +696,16 @@ private fun ReelPage(
                     )
                 }
             }
+            // 2. satır: zaman · izlenme
+            Text(
+                relativeTime(reel.createdAt) +
+                    if (reel.views > 0) "  ·  " + pluralStringResource(R.plurals.view_count, reel.views, compactCount(reel.views)) else "",
+                color = Color.White.copy(alpha = 0.6f),
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 0.dp),
+            )
             if (reel.caption.isNotBlank()) {
                 RichText(
                     reel.caption,
