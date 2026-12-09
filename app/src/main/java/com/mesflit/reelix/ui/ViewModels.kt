@@ -135,8 +135,17 @@ class FeedViewModel : ViewModel() {
         job = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                if (mode == FeedMode.FOLLOWING) social.followingLoaded.first { it }
-                var page = repo.feed(null, pageSize(mode))
+                if (mode == FeedMode.FOLLOWING) {
+                    // Takip edilenlerin depoları doğrudan okunur (anlık)
+                    social.followingLoaded.first { it }
+                    val items = repo.followingFeed(social.following.value)
+                    lastPage = 0
+                    _state.update {
+                        FeedState(reels = items, cursor = null, hasNext = false, mode = mode, generation = it.generation + 1)
+                    }
+                    return@launch
+                }
+                var page = repo.feed(null, pageSize(mode), forYou = mode == FeedMode.FOR_YOU)
                 var items = arrange(mode, page.reels)
                 // Takip akışında yeterli gönderi yoksa biraz daha geriye git
                 var extra = 0

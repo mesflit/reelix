@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.ui.draw.clip
 import com.mesflit.reelix.data.ReelFormat
+import com.mesflit.reelix.data.isLegacy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -210,7 +211,9 @@ fun CommentsSheet(
                                 onTag = { tag -> onDismiss(); nav.tag(tag) },
                                 onMention = onProfile,
                                 onImage = { viewing = it },
-                                canDelete = me != null && c.author.equals(me, ignoreCase = true),
+                                // Kendi yorumun veya kendi deponda duran gönderine gelen yorumlar
+                                canDelete = me != null && (c.author.equals(me, ignoreCase = true) ||
+                                    (!reel.isLegacy && reel.author.equals(me, ignoreCase = true))),
                                 onDelete = {
                                     scope.launch {
                                         try {

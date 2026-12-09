@@ -123,7 +123,8 @@ class GitHubApi(
         }
     }
 
-    suspend fun graphql(query: String, vars: Map<String, Any?> = emptyMap()): JsonObject =
+    /** [partial]: bazı alanlar hata verse de (ör. olmayan depo) gelen veriyi döndür. */
+    suspend fun graphql(query: String, vars: Map<String, Any?> = emptyMap(), partial: Boolean = false): JsonObject =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("query", JsonPrimitive(query))
@@ -140,7 +141,7 @@ class GitHubApi(
                 if (!r.isSuccessful) throw httpError(r.code, el)
                 val obj = el as? JsonObject ?: throw appError(r.code, R.string.err_empty_response)
                 val errors = obj.arr("errors").objects()
-                if (errors.isNotEmpty()) {
+                if (errors.isNotEmpty() && !(partial && obj["data"] is JsonObject)) {
                     throw ApiException(200, R.string.err_github, listOf(200), detail = errors.first().str("message"))
                 }
                 obj.obj("data") ?: throw appError(200, R.string.err_empty_response)
@@ -185,5 +186,6 @@ private fun Any?.toJson(): JsonElement = when (this) {
     is String -> JsonPrimitive(this)
     is Number -> JsonPrimitive(this)
     is Boolean -> JsonPrimitive(this)
+    is Collection<*> -> kotlinx.serialization.json.JsonArray(map { it.toJson() })
     else -> JsonPrimitive(toString())
 }

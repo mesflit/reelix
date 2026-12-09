@@ -6,13 +6,16 @@ GitHub Discussions tabanlı, dikey kaydırmalı kısa video (reels) uygulaması.
 
 | Reels özelliği | GitHub karşılığı |
 |---|---|
-| Gönderi | Akış reposundaki bir Discussion ("Reels" kategorisi) |
-| Video dosyası | Yükleyenin kendi hesabındaki `reels-media` reposunda, `media` release'ine eklenen dosya |
+| Gönderi | Paylaşanın kendi `reels-media` deposunda bir Discussion ("Announcements" kategorisi) |
+| Video / fotoğraf | Aynı depoda, `media` release'ine eklenen dosya |
+| Keşif akışı | [reelix-feed](https://github.com/mesflit/reelix-feed)'deki dizinleyicinin GitHub Pages'te yayınladığı parçalı dizin |
 | Beğeni ❤️ | Discussion'a HEART reaksiyonu |
 | Yorum | Discussion yorumu |
 | Hesap | GitHub girişi (OAuth Device Flow veya token) |
 
-- Uygulama ilk yüklemede kullanıcının hesabında **herkese açık** `reels-media` reposunu ve `media` release'ini kendisi oluşturur.
+- Uygulama ilk yüklemede kullanıcının hesabında **herkese açık** `reels-media` reposunu ve `media` release'ini kendisi oluşturur. İlk paylaşımda bu depoda Discussions'ı açar ve depoyu `reelix-media` konusuyla etiketler.
+- Gönderiler tek bir depoda toplanmaz (v2.0+). Bir hesap kapatılırsa sadece o kişinin gönderileri gider, trafik de paylaşanlar arasında dağılır. v2.0 öncesi gönderiler `mesflit/reelix-feed`'in "Reels" kategorisinde kalır ve okunmaya devam eder.
+- Keşif ("Senin için", "Yeni", arama) dizinden gelir ve en fazla ~20 dakika gecikmelidir. Beğeni/yorum durumu, profiller ve "Takip" akışı doğrudan GitHub'dan anlık okunur.
 - Discussion gövdesinde video linki ve `<!-- reel:URL -->` işareti bulunur.
 - GitHub web arayüzünden video eklenerek açılan Discussion'lar da akışta görünür (`user-attachments` linkleri ve `.mp4/.webm/.mov` linkleri de tanınır).
 
@@ -26,13 +29,14 @@ GitHub Discussions tabanlı, dikey kaydırmalı kısa video (reels) uygulaması.
 | **Keşfet** | Popüler reeller ızgarası, gündemdeki #etiketler, reel ve hesap arama |
 | **#etiket ve @bahsetme** | Açıklamalarda ve yorumlarda tıklanabilir |
 | **Gelen kutusu** | Reellerine gelen beğeni, tepki ve yorumlar |
-| **Kaydedilenler** | Profilindeki yer imi sekmesi. Sadece bu cihazda tutulur, başkaları göremez |
+| **Kaydedilenler** | Koleksiyonlar halinde, herkese açık (`reels-media/collections.json`) |
+| **Moderasyon** | Şikâyet et (reelix-feed'de issue açar, moderatörler `/hide` `/block` ile kaldırır), hesabı gizle |
 | **Yorumlar** | Yorum beğenme ve "Yanıtla" (@kullanıcı ile) |
 | **Oynatıcı** | Sessize alma, sürüklenebilir ilerleme çubuğu, çift dokunarak beğenme, dokunarak duraklatma |
 | **Menü** | Videoyu indirme, linki kopyalama, GitHub'da açma, "İlgilenmiyorum" |
 | **Yükleme** | Galeriden seçme veya kamerayla kaydetme, otomatik kapak resmi, etiket önerileri |
 
-GitHub'ın altyapısı yüzünden mümkün olmayan özellikler: özel mesaj (DM), hikâyeler, canlı yayın, izlenme sayısı, müzik kütüphanesi ve düet. Reel silme de yok, çünkü Discussion silme yetkisi sadece repo yöneticisinde.
+GitHub'ın altyapısı yüzünden olmayan özellikler: özel mesaj (DM), hikâyeler, canlı yayın, müzik kütüphanesi ve düet. İzlenme sayıları yaklaşıktır (GitHub'ın dosya indirme sayısı).
 
 ## Akış ve "Senin için" algoritması
 
@@ -84,7 +88,8 @@ Yerel derleme: `./gradlew assembleDebug` (aynı değişkenler ortam değişkeni 
 ## Sınırlar
 - Video başına en fazla 200 MB (uygulama sınırı; GitHub release dosyaları 2 GB'a kadar izin veriyor).
 - GraphQL sınırı kullanıcı başına saatte 5000 puan. Normal kullanımda bu sınıra yaklaşılmaz.
-- Paylaşılan her şey herkese açıktır. Silmek için Discussion GitHub'dan, video da `reels-media` release'inden silinir.
+- Paylaşılan her şey herkese açıktır. Uygulamadan silinen gönderinin hem Discussion'ı hem dosyaları silinir.
+- GitHub, bant genişliği kullanımı diğer kullanıcılara göre aşırı olan hesapları kısıtlayabilir. Videolar yüklemeden önce 720p'ye sıkıştırılır ve cihazda 500 MB'a kadar önbelleğe alınır.
 
 ## Lisans
 

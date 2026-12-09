@@ -1,5 +1,7 @@
 package com.mesflit.reelix.ui
 
+import com.mesflit.reelix.data.isLegacy
+
 import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -283,7 +285,9 @@ fun ReelTile(reel: Reel, pinned: Boolean = false, onClick: () -> Unit) {
 fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
 /** Herkesin (giriş yapmadan) açabileceği web linki. */
-fun webLink(reel: Reel) = BuildConfig.WEB_URL + "#/r/" + reel.number
+fun webLink(reel: Reel) =
+    if (reel.isLegacy) BuildConfig.WEB_URL + "#/r/" + reel.number
+    else BuildConfig.WEB_URL + "#/p/" + android.net.Uri.encode(reel.author) + "/" + reel.number
 
 fun profileLink(login: String) = BuildConfig.WEB_URL + "#/u/" + android.net.Uri.encode(login)
 

@@ -28,9 +28,9 @@ import kotlin.coroutines.resumeWithException
 
 /** Yüklemeden önce videoyu kırpar ve/veya sıkıştırır (cihaz içinde, Media3 Transformer). */
 object VideoEditor {
-    /** Sıkıştırmada kısa kenar hedefi (720p) ve bit hızı */
+    /** Sıkıştırmada kısa kenar hedefi (720p) ve bit hızı (kısa dikey videolar için yeterli, trafiği düşük tutar) */
     private const val SHORT_SIDE = 720
-    private const val BITRATE = 2_500_000
+    private const val BITRATE = 1_600_000
 
     data class Meta(val durationMs: Long, val width: Int, val height: Int)
 

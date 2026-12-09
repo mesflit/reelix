@@ -37,6 +37,7 @@
     <string name="empty_following_guest">Melde dich an, um Reels von Leuten zu sehen, denen du folgst.</string>
     <string name="empty_history">Angesehene Reels erscheinen hier.</string>
     <string name="empty_inbox">Noch keine Benachrichtigungen.\nLikes und Kommentare zu deinen Reels erscheinen hier.</string>
+    <string name="empty_muted">Du hast keine Konten ausgeblendet.</string>
     <string name="empty_my_reels">Du hast noch keine Reels geteilt.</string>
     <string name="empty_reels">Noch keine Reels.</string>
     <string name="empty_saved">Gespeicherte Reels erscheinen hier.</string>
@@ -64,6 +65,7 @@
     <string name="err_public_feed">Öffentlicher Feed konnte nicht geladen werden.</string>
     <string name="err_reel_not_found">Dieses Reel ist nicht mehr verfügbar.</string>
     <string name="err_release">Medien-Release konnte nicht erstellt werden</string>
+    <string name="err_report_failed">Meldung konnte nicht gesendet werden</string>
     <string name="err_saved_sync">Gespeicherte Reels konnten nicht synchronisiert werden</string>
     <string name="err_session">Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.</string>
     <string name="err_ssl">Sichere Verbindung fehlgeschlagen. Prüfe dein Netzwerk oder Datum und Uhrzeit des Telefons.</string>
@@ -110,9 +112,12 @@
     <string name="msg_not_interested">Verstanden, wir zeigen dir weniger Reels wie dieses</string>
     <string name="msg_pinned">An dein Profil angeheftet</string>
     <string name="msg_recommendations_reset">Empfehlungen zurückgesetzt</string>
+    <string name="msg_reported">Danke, die Meldung wurde gesendet</string>
     <string name="msg_saved">Gespeichert</string>
     <string name="msg_unpinned">Gelöst</string>
     <string name="msg_unsaved">Aus Gespeicherten entfernt</string>
+    <string name="mute_account">\@%1$s ausblenden</string>
+    <string name="muted_accounts">Ausgeblendete Konten</string>
     <string name="nav_explore">Entdecken</string>
     <string name="nav_home">Start</string>
     <string name="nav_inbox">Aktivität</string>
@@ -139,6 +144,16 @@
     <string name="rename">Umbenennen</string>
     <string name="reply">Antworten</string>
     <string name="replying_to">Antwort an @%1$s</string>
+    <string name="report">Melden</string>
+    <string name="report_copyright">Urheberrechtsverletzung</string>
+    <string name="report_desc">Warum meldest du diesen Beitrag? Moderatoren prüfen ihn.</string>
+    <string name="report_hate">Hass oder Belästigung</string>
+    <string name="report_note">Details (optional)</string>
+    <string name="report_nudity">Nacktheit oder sexuelle Inhalte</string>
+    <string name="report_other">Etwas anderes</string>
+    <string name="report_public">Meldungen werden öffentlich auf GitHub mit deinem Konto veröffentlicht.</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_violence">Gewalt oder gefährliche Handlungen</string>
     <string name="reset">Zurücksetzen</string>
     <string name="reset_recommendations">Empfehlungen zurücksetzen</string>
     <string name="reset_recommendations_desc">Löscht, was der Für-dich-Feed auf diesem Gerät über deine Sehgewohnheiten gelernt hat.</string>
@@ -197,6 +212,7 @@
     <string name="time_now">jetzt</string>
     <string name="trending_tags">Angesagte Hashtags</string>
     <string name="trim">Zuschneiden</string>
+    <string name="unmute">Anzeigen</string>
     <string name="unpin">Lösen</string>
     <string name="upload_notice">Dein Video wird als Release-Datei in das öffentliche Repository „%1$s“ deines GitHub-Kontos hochgeladen, und in %2$s wird eine Discussion erstellt. Alles, was du teilst, ist öffentlich.</string>
     <string name="upload_photos">Fotos</string>

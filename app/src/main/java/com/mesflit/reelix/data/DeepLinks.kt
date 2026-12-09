@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Uygulamayı açan link: reel, profil, etiket veya arama. */
 sealed interface DeepLink {
-    data class Reel(val number: Int) : DeepLink
+    /** [repo] yoksa eski ortak depo (reelix-feed) */
+    data class Reel(val number: Int, val repo: String? = null) : DeepLink
     data class User(val login: String) : DeepLink
     data class Tag(val tag: String) : DeepLink
     data class Search(val query: String) : DeepLink
@@ -30,6 +31,7 @@ object DeepLinks {
     /**
      * https://mesflit.github.io/reelix-feed/#/r/123  → web sürümünün adres yapısı (hash)
      * reelix://r/123                                → web'deki "Uygulamada aç" butonu
+     * #/p/kullanici/5, reelix://p/kullanici/5       → kullanıcının kendi deposundaki gönderi
      */
     fun parse(uri: Uri): DeepLink? {
         val parts: List<String> = when (uri.scheme) {
@@ -39,6 +41,11 @@ object DeepLinks {
         }.map { Uri.decode(it) }
         return when (parts.firstOrNull()) {
             "r" -> parts.getOrNull(1)?.toIntOrNull()?.let { DeepLink.Reel(it) }
+            "p" -> {
+                val owner = parts.getOrNull(1)
+                val n = parts.getOrNull(2)?.toIntOrNull()
+                if (owner != null && n != null) DeepLink.Reel(n, "$owner/${MediaUploader.MEDIA_REPO}") else DeepLink.Home
+            }
             "u" -> parts.getOrNull(1)?.let { login ->
                 // profil ızgarasından açılan reel: #/u/login/123
                 parts.getOrNull(2)?.toIntOrNull()?.let { DeepLink.Reel(it) } ?: DeepLink.User(login)

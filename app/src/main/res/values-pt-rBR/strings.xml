@@ -37,6 +37,7 @@
     <string name="empty_following_guest">Entre para ver reels das pessoas que você segue.</string>
     <string name="empty_history">Os reels que você assistir aparecerão aqui.</string>
     <string name="empty_inbox">Ainda não há notificações.\nCurtidas e comentários nos seus reels aparecerão aqui.</string>
+    <string name="empty_muted">Você não ocultou nenhuma conta.</string>
     <string name="empty_my_reels">Você ainda não compartilhou reels.</string>
     <string name="empty_reels">Ainda não há reels.</string>
     <string name="empty_saved">Os reels que você salvar aparecem aqui.</string>
@@ -64,6 +65,7 @@
     <string name="err_public_feed">Não foi possível carregar o feed público.</string>
     <string name="err_reel_not_found">Este reel não está mais disponível.</string>
     <string name="err_release">Não foi possível criar a release de mídia</string>
+    <string name="err_report_failed">Não foi possível enviar a denúncia</string>
     <string name="err_saved_sync">Não foi possível sincronizar os salvos</string>
     <string name="err_session">Sua sessão expirou. Entre novamente.</string>
     <string name="err_ssl">Falha na conexão segura. Verifique sua rede ou a data e hora do celular.</string>
@@ -110,9 +112,12 @@
     <string name="msg_not_interested">Entendido, vamos mostrar menos reels assim</string>
     <string name="msg_pinned">Fixado no seu perfil</string>
     <string name="msg_recommendations_reset">Recomendações redefinidas</string>
+    <string name="msg_reported">Obrigado, a denúncia foi enviada</string>
     <string name="msg_saved">Salvo</string>
     <string name="msg_unpinned">Desafixado</string>
     <string name="msg_unsaved">Removido dos salvos</string>
+    <string name="mute_account">Ocultar @%1$s</string>
+    <string name="muted_accounts">Contas ocultas</string>
     <string name="nav_explore">Explorar</string>
     <string name="nav_home">Início</string>
     <string name="nav_inbox">Entrada</string>
@@ -139,6 +144,16 @@
     <string name="rename">Renomear</string>
     <string name="reply">Responder</string>
     <string name="replying_to">Respondendo a @%1$s</string>
+    <string name="report">Denunciar</string>
+    <string name="report_copyright">Violação de direitos autorais</string>
+    <string name="report_desc">Por que você está denunciando esta publicação? Os moderadores vão analisar.</string>
+    <string name="report_hate">Ódio ou assédio</string>
+    <string name="report_note">Detalhes (opcional)</string>
+    <string name="report_nudity">Nudez ou conteúdo sexual</string>
+    <string name="report_other">Outra coisa</string>
+    <string name="report_public">As denúncias são publicadas abertamente no GitHub com a sua conta.</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_violence">Violência ou atos perigosos</string>
     <string name="reset">Redefinir</string>
     <string name="reset_recommendations">Redefinir recomendações</string>
     <string name="reset_recommendations_desc">Apaga o que o feed Para você aprendeu sobre seus hábitos neste dispositivo.</string>
@@ -197,6 +212,7 @@
     <string name="time_now">agora</string>
     <string name="trending_tags">Hashtags em alta</string>
     <string name="trim">Cortar</string>
+    <string name="unmute">Mostrar</string>
     <string name="unpin">Desafixar</string>
     <string name="upload_notice">Seu vídeo é enviado como arquivo de release para o repositório público “%1$s” da sua conta do GitHub, e uma Discussion é criada em %2$s. Tudo o que você compartilha é público.</string>
     <string name="upload_photos">Fotos</string>

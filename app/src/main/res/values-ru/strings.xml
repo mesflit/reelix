@@ -37,6 +37,7 @@
     <string name="empty_following_guest">Войдите, чтобы видеть рилсы людей, на которых вы подписаны.</string>
     <string name="empty_history">Здесь появятся просмотренные рилсы.</string>
     <string name="empty_inbox">Уведомлений пока нет.\nЗдесь появятся лайки и комментарии к вашим рилсам.</string>
+    <string name="empty_muted">Вы не скрыли ни одного аккаунта.</string>
     <string name="empty_my_reels">Вы ещё не делились рилсами.</string>
     <string name="empty_reels">Рилсов пока нет.</string>
     <string name="empty_saved">Здесь появятся сохранённые рилсы.</string>
@@ -64,6 +65,7 @@
     <string name="err_public_feed">Не удалось загрузить общую ленту.</string>
     <string name="err_reel_not_found">Этот рилс больше недоступен.</string>
     <string name="err_release">Не удалось создать релиз с медиа</string>
+    <string name="err_report_failed">Не удалось отправить жалобу</string>
     <string name="err_saved_sync">Не удалось синхронизировать сохранённое</string>
     <string name="err_session">Сеанс истёк. Войдите снова.</string>
     <string name="err_ssl">Не удалось установить защищённое соединение. Проверьте сеть или дату и время на телефоне.</string>
@@ -110,9 +112,12 @@
     <string name="msg_not_interested">Понятно, будем показывать меньше похожих рилсов</string>
     <string name="msg_pinned">Закреплено в профиле</string>
     <string name="msg_recommendations_reset">Рекомендации сброшены</string>
+    <string name="msg_reported">Спасибо, жалоба отправлена</string>
     <string name="msg_saved">Сохранено</string>
     <string name="msg_unpinned">Откреплено</string>
     <string name="msg_unsaved">Удалено из сохранённого</string>
+    <string name="mute_account">Скрыть @%1$s</string>
+    <string name="muted_accounts">Скрытые аккаунты</string>
     <string name="nav_explore">Интересное</string>
     <string name="nav_home">Главная</string>
     <string name="nav_inbox">Входящие</string>
@@ -139,6 +144,16 @@
     <string name="rename">Переименовать</string>
     <string name="reply">Ответить</string>
     <string name="replying_to">Ответ @%1$s</string>
+    <string name="report">Пожаловаться</string>
+    <string name="report_copyright">Нарушение авторских прав</string>
+    <string name="report_desc">Почему вы жалуетесь на эту публикацию? Модераторы её проверят.</string>
+    <string name="report_hate">Ненависть или травля</string>
+    <string name="report_note">Подробности (необязательно)</string>
+    <string name="report_nudity">Нагота или сексуальный контент</string>
+    <string name="report_other">Другое</string>
+    <string name="report_public">Жалобы публикуются открыто на GitHub от вашего аккаунта.</string>
+    <string name="report_spam">Спам</string>
+    <string name="report_violence">Насилие или опасные действия</string>
     <string name="reset">Сбросить</string>
     <string name="reset_recommendations">Сбросить рекомендации</string>
     <string name="reset_recommendations_desc">Удаляет то, что лента «Для вас» узнала о ваших привычках на этом устройстве.</string>
@@ -197,6 +212,7 @@
     <string name="time_now">сейчас</string>
     <string name="trending_tags">Популярные хэштеги</string>
     <string name="trim">Обрезать</string>
+    <string name="unmute">Показать</string>
     <string name="unpin">Открепить</string>
     <string name="upload_notice">Видео загружается как файл релиза в публичный репозиторий «%1$s» вашего аккаунта GitHub, а в %2$s создаётся Discussion. Всё, чем вы делитесь, видно всем.</string>
     <string name="upload_photos">Фото</string>

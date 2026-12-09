@@ -32,7 +32,7 @@ import kotlin.coroutines.coroutineContext
 class VideoCache(private val context: Context, private val api: GitHubApi, private val settings: SettingsStore) {
 
     companion object {
-        const val MAX_BYTES = 200L * 1024 * 1024
+        const val MAX_BYTES = 500L * 1024 * 1024
         const val PRELOAD_BYTES = 1L * 1024 * 1024
     }
 

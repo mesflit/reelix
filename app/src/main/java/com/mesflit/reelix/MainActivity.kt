@@ -176,7 +176,7 @@ private fun Root() {
             DeepLink.Home -> { nav.stack.clear(); tab = Tab.HOME }
             is DeepLink.Reel -> {
                 val reel = try {
-                    AppGraph.repo.reelByNumber(l.number)
+                    AppGraph.repo.reelAt(l.repo, l.number)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -214,6 +214,7 @@ private fun Root() {
             is Route.Viewer -> ViewerScreen(route, onBack = nav::pop)
             is Route.Settings -> SettingsScreen(onBack = nav::pop)
             is Route.History -> com.mesflit.reelix.ui.HistoryScreen(onBack = nav::pop)
+            is Route.Muted -> com.mesflit.reelix.ui.MutedScreen(onBack = nav::pop)
             is Route.Collection -> com.mesflit.reelix.ui.CollectionScreen(route.login, route.collectionId, onBack = nav::pop)
             is Route.Follows -> com.mesflit.reelix.ui.FollowsScreen(route.login, route.followers, onBack = nav::pop)
             null -> Scaffold(

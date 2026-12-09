@@ -13,6 +13,7 @@ sealed interface Route {
     data object Settings : Route
     data object Login : Route
     data object History : Route
+    data object Muted : Route
     data class Search(val query: String) : Route
     data class Follows(val login: String, val followers: Boolean) : Route
     /** collectionId null: tüm kaydedilenler */

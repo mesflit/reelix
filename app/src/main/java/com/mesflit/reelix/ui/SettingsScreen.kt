@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.DataSaverOn
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Storage
@@ -157,6 +158,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                 supportingContent = { Text(stringResource(R.string.watch_history_desc)) },
                 leadingContent = { Icon(Icons.Filled.History, null) },
                 modifier = Modifier.clickable { nav.push(Route.History) },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.muted_accounts)) },
+                leadingContent = { Icon(Icons.Filled.Block, null) },
+                modifier = Modifier.clickable { nav.push(Route.Muted) },
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.reset_recommendations)) },

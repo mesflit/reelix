@@ -37,6 +37,7 @@
     <string name="empty_following_guest">Masuk untuk melihat reel dari orang yang Anda ikuti.</string>
     <string name="empty_history">Reel yang kamu tonton akan muncul di sini.</string>
     <string name="empty_inbox">Belum ada notifikasi.\nSuka dan komentar pada reel Anda akan muncul di sini.</string>
+    <string name="empty_muted">Kamu belum menyembunyikan akun apa pun.</string>
     <string name="empty_my_reels">Anda belum membagikan reel.</string>
     <string name="empty_reels">Belum ada reel.</string>
     <string name="empty_saved">Reel yang Anda simpan muncul di sini.</string>
@@ -64,6 +65,7 @@
     <string name="err_public_feed">Tidak dapat memuat feed publik.</string>
     <string name="err_reel_not_found">Reel ini sudah tidak tersedia.</string>
     <string name="err_release">Tidak dapat membuat rilis media</string>
+    <string name="err_report_failed">Laporan tidak dapat dikirim</string>
     <string name="err_saved_sync">Tidak dapat menyinkronkan item tersimpan</string>
     <string name="err_session">Sesi Anda berakhir. Silakan masuk lagi.</string>
     <string name="err_ssl">Koneksi aman gagal. Periksa jaringan atau tanggal dan waktu ponsel.</string>
@@ -110,9 +112,12 @@
     <string name="msg_not_interested">Oke, kami akan menampilkan lebih sedikit reel seperti ini</string>
     <string name="msg_pinned">Disematkan di profilmu</string>
     <string name="msg_recommendations_reset">Rekomendasi diatur ulang</string>
+    <string name="msg_reported">Terima kasih, laporan terkirim</string>
     <string name="msg_saved">Disimpan</string>
     <string name="msg_unpinned">Sematan dilepas</string>
     <string name="msg_unsaved">Dihapus dari tersimpan</string>
+    <string name="mute_account">Sembunyikan @%1$s</string>
+    <string name="muted_accounts">Akun tersembunyi</string>
     <string name="nav_explore">Jelajahi</string>
     <string name="nav_home">Beranda</string>
     <string name="nav_inbox">Kotak masuk</string>
@@ -139,6 +144,16 @@
     <string name="rename">Ganti nama</string>
     <string name="reply">Balas</string>
     <string name="replying_to">Membalas @%1$s</string>
+    <string name="report">Laporkan</string>
+    <string name="report_copyright">Pelanggaran hak cipta</string>
+    <string name="report_desc">Kenapa kamu melaporkan postingan ini? Moderator akan meninjaunya.</string>
+    <string name="report_hate">Kebencian atau pelecehan</string>
+    <string name="report_note">Detail (opsional)</string>
+    <string name="report_nudity">Ketelanjangan atau konten seksual</string>
+    <string name="report_other">Lainnya</string>
+    <string name="report_public">Laporan dipublikasikan secara terbuka di GitHub dengan akunmu.</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_violence">Kekerasan atau tindakan berbahaya</string>
     <string name="reset">Atur ulang</string>
     <string name="reset_recommendations">Atur ulang rekomendasi</string>
     <string name="reset_recommendations_desc">Menghapus apa yang dipelajari feed Untuk Anda tentang kebiasaan menonton Anda di perangkat ini.</string>
@@ -197,6 +212,7 @@
     <string name="time_now">baru saja</string>
     <string name="trending_tags">Tagar populer</string>
     <string name="trim">Pangkas</string>
+    <string name="unmute">Tampilkan</string>
     <string name="unpin">Lepas sematan</string>
     <string name="upload_notice">Video Anda diunggah sebagai file rilis ke repositori publik “%1$s” di akun GitHub Anda, dan sebuah Discussion dibuat di %2$s. Semua yang Anda bagikan bersifat publik.</string>
     <string name="upload_photos">Foto</string>

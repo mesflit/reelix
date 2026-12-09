@@ -21,6 +21,12 @@ data class Reel(
     val views: Int = 0,
 )
 
+/** Gönderinin durduğu depo ("owner/name"), Discussion linkinden çıkarılır. */
+val Reel.repo: String get() = url.substringAfter("github.com/", "").split('/').take(2).joinToString("/")
+
+/** Eski düzen: tüm gönderiler tek akış deposundaydı (reelix-feed). */
+val Reel.isLegacy: Boolean get() = repo.isEmpty() || repo.equals(com.mesflit.reelix.BuildConfig.FEED_REPO, ignoreCase = true)
+
 /** Gösterilecek medyası var mı (video veya fotoğraf) */
 val Reel.hasMedia: Boolean get() = videoUrl != null || photos.isNotEmpty()
 
@@ -92,6 +98,11 @@ object ReelFormat {
 
     fun isDeleted(body: String) = body.contains(DELETED_MARKER)
 
+    /** Gönderi dili (dizinleyici akışı dile göre parçalar) */
+    private val langMarker = Regex("""<!--\s*lang:([a-z]{2,3})\s*-->""")
+    fun lang(body: String): String? = langMarker.find(body)?.groupValues?.get(1)
+    private fun langTag() = "\n<!-- lang:" + (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0] ?: java.util.Locale.getDefault()).language.ifBlank { "en" }.let { if (it == "in") "id" else it } + " -->"
+
     fun extractPhotos(body: String): List<String> = photoMarker.findAll(body).map { it.groupValues[1] }.toList()
 
     /** Fotoğraf gönderisi gövdesi: GitHub'da görünen resimler + uygulamanın okuduğu işaretler. */
@@ -100,12 +111,14 @@ object ReelFormat {
         photos.forEach { append("![photo](").append(it).append(")\n") }
         append("\n")
         photos.forEach { append("<!-- photo:").append(it).append(" -->\n") }
+        append(langTag().trim())
     }.trimEnd()
 
     fun caption(body: String): String = body
         .replace(marker, "")
         .replace(thumbMarker, "")
         .replace(photoMarker, "")
+        .replace(langMarker, "")
         .replace(mdImage, "")
         .replace(attachment, "")
         .replace(direct, "")
@@ -146,6 +159,7 @@ object ReelFormat {
         append("🎬 ").append(videoUrl).append("\n\n")
         append("<!-- reel:").append(videoUrl).append(" -->")
         if (thumbUrl != null) append("\n<!-- thumb:").append(thumbUrl).append(" -->")
+        append(langTag())
     }
 
     fun title(caption: String, login: String): String {

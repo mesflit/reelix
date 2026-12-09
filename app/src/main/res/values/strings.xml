@@ -38,6 +38,7 @@
     <string name="empty_following_guest">Sign in to see reels from people you follow.</string>
     <string name="empty_history">Reels you watch will appear here.</string>
     <string name="empty_inbox">No notifications yet.\nLikes and comments on your reels will show up here.</string>
+    <string name="empty_muted">You haven\'t hidden any accounts.</string>
     <string name="empty_my_reels">You haven\'t shared any reels yet.</string>
     <string name="empty_reels">No reels yet.</string>
     <string name="empty_saved">Reels you save appear here.</string>
@@ -65,6 +66,7 @@
     <string name="err_public_feed">Couldn\'t load the public feed.</string>
     <string name="err_reel_not_found">This reel isn\'t available anymore.</string>
     <string name="err_release">Couldn\'t create the media release</string>
+    <string name="err_report_failed">Couldn\'t send the report</string>
     <string name="err_saved_sync">Couldn\'t sync saved reels</string>
     <string name="err_session">Your session has expired. Please sign in again.</string>
     <string name="err_ssl">Secure connection failed. Check your network or the date and time on your phone.</string>
@@ -111,9 +113,12 @@
     <string name="msg_not_interested">Got it — we\'ll show fewer reels like this</string>
     <string name="msg_pinned">Pinned to your profile</string>
     <string name="msg_recommendations_reset">Recommendations reset</string>
+    <string name="msg_reported">Thanks, the report was sent</string>
     <string name="msg_saved">Saved</string>
     <string name="msg_unpinned">Unpinned</string>
     <string name="msg_unsaved">Removed from saved</string>
+    <string name="mute_account">Hide @%1$s</string>
+    <string name="muted_accounts">Hidden accounts</string>
     <string name="nav_explore">Explore</string>
     <string name="nav_home">Home</string>
     <string name="nav_inbox">Inbox</string>
@@ -140,6 +145,16 @@
     <string name="rename">Rename</string>
     <string name="reply">Reply</string>
     <string name="replying_to">Replying to @%1$s</string>
+    <string name="report">Report</string>
+    <string name="report_copyright">Copyright violation</string>
+    <string name="report_desc">Why are you reporting this post? Moderators will review it.</string>
+    <string name="report_hate">Hate or harassment</string>
+    <string name="report_note">Details (optional)</string>
+    <string name="report_nudity">Nudity or sexual content</string>
+    <string name="report_other">Something else</string>
+    <string name="report_public">Reports are posted publicly on GitHub under your account.</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_violence">Violence or dangerous acts</string>
     <string name="reset">Reset</string>
     <string name="reset_recommendations">Reset recommendations</string>
     <string name="reset_recommendations_desc">Clears what the For You feed has learned about your viewing habits on this device.</string>
@@ -198,6 +213,7 @@
     <string name="time_now">now</string>
     <string name="trending_tags">Trending hashtags</string>
     <string name="trim">Trim</string>
+    <string name="unmute">Show</string>
     <string name="unpin">Unpin</string>
     <string name="upload_notice">Your video is uploaded as a release file to the public “%1$s” repository in your GitHub account, and a Discussion is created in %2$s. Everything you share is public.</string>
     <string name="upload_photos">Photos</string>

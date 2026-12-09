@@ -34,6 +34,8 @@ object AppGraph {
         private set
     lateinit var history: HistoryStore
         private set
+    lateinit var moderation: Moderation
+        private set
 
     fun init(context: Context) {
         val app = context.applicationContext
@@ -53,12 +55,14 @@ object AppGraph {
         settings = SettingsStore(app)
         interactions = InteractionStore(app)
         history = HistoryStore(app)
+        moderation = Moderation(app, api)
         videoCache = VideoCache(app, api, settings)
         repo = ReelRepository(
             api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY,
             isHidden = { interactions.isDead(it) },
-            publicFeed = PublicFeed(api.http, BuildConfig.WEB_URL + "feed.json"),
+            publicFeed = PublicFeed(api.http, BuildConfig.WEB_URL, app.cacheDir),
             isGuest = { isGuest() },
+            isMuted = { moderation.isMuted(it) },
         )
         social = Social(repo, SavedStore(app, api))
     }

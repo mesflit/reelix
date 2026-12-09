@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.VideocamOff
@@ -474,6 +476,8 @@ private fun ReelPage(
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var speedDialog by remember { mutableStateOf(false) }
+    var reportDialog by remember { mutableStateOf(false) }
+    if (reportDialog) ReportDialog(reel) { reportDialog = false }
     val uri = LocalUriHandler.current
     if (speedDialog) {
         androidx.compose.material3.AlertDialog(
@@ -777,6 +781,15 @@ private fun ReelPage(
                     }
                     if (!isMe) {
                         MenuItem(stringResource(R.string.not_interested), Icons.Filled.VisibilityOff) { menu = false; actions.notInterested() }
+                        MenuItem(stringResource(R.string.mute_account, reel.author), Icons.Filled.Block) {
+                            menu = false
+                            AppGraph.moderation.setMuted(reel.author, true)
+                            actions.notInterested()
+                        }
+                        MenuItem(stringResource(R.string.report), Icons.Filled.Flag) {
+                            menu = false
+                            if (!AppGraph.social.needsLogin()) reportDialog = true
+                        }
                     }
                 }
             }
