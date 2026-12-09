@@ -3,6 +3,8 @@ package com.mesflit.reelix.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,7 +77,9 @@ fun CommentsSheet(
     onDismiss: () -> Unit,
     onAdded: () -> Unit,
     onProfile: (String) -> Unit,
+    onDeleted: () -> Unit = {},
 ) {
+    val me by AppGraph.social.me.collectAsState()
     val scope = rememberCoroutineScope()
     val nav = LocalNav.current
     val listState = rememberLazyListState()
@@ -161,6 +165,21 @@ fun CommentsSheet(
                                 onTag = { tag -> onDismiss(); nav.tag(tag) },
                                 onMention = onProfile,
                                 onImage = { viewing = it },
+                                canDelete = me != null && c.author.equals(me, ignoreCase = true),
+                                onDelete = {
+                                    scope.launch {
+                                        try {
+                                            AppGraph.repo.deleteComment(c.id)
+                                            comments = comments?.filterNot { it.id == c.id }
+                                            onDeleted()
+                                            toast(context, context.getString(R.string.msg_deleted))
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            error = e
+                                        }
+                                    }
+                                },
                             )
                         }
                     }
@@ -286,7 +305,24 @@ private fun CommentRow(
     onTag: (String) -> Unit,
     onMention: (String) -> Unit,
     onImage: (String) -> Unit,
+    canDelete: Boolean = false,
+    onDelete: () -> Unit = {},
 ) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_comment_q)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     val text = remember(c.body) { ReelFormat.commentText(c.body) }
     val images = remember(c.body) { ReelFormat.commentImages(c.body) }
     var expanded by remember { mutableStateOf(false) }
@@ -313,6 +349,13 @@ private fun CommentRow(
             leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, null) },
             onClick = { menu = false; onReply() },
         )
+        if (canDelete) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                onClick = { menu = false; confirmDelete = true },
+            )
+        }
     }
     Row(
         Modifier.combinedClickable(

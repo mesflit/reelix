@@ -122,6 +122,20 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         return asset.str("browser_download_url") ?: throw appError(500, R.string.err_upload_link)
     }
 
+    /** Gönderinin dosyalarını kullanıcının kendi reels-media deposundan siler (en iyi çaba). */
+    suspend fun deleteMedia(login: String, urls: List<String>) {
+        val mine = urls.filter { it.contains("/$login/$MEDIA_REPO/", ignoreCase = true) }.toSet()
+        if (mine.isEmpty()) return
+        val list = api.rest("GET", "/repos/$login/$MEDIA_REPO/releases?per_page=100")
+        if (!list.ok) return
+        (list.body as? kotlinx.serialization.json.JsonArray).objects()
+            .flatMap { it.arr("assets").objects() }
+            .filter { it.str("browser_download_url") in mine }
+            .forEach { asset ->
+                asset.long("id")?.let { id -> runCatching { api.rest("DELETE", "/repos/$login/$MEDIA_REPO/releases/assets/$id") } }
+            }
+    }
+
     /** Android 9+: ImageDecoder EXIF yönünü uygular; en uzun kenar 2048 px, JPEG %88. */
     private suspend fun shrunk(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
         if (android.os.Build.VERSION.SDK_INT < 28) return@withContext null

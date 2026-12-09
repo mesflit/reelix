@@ -14,6 +14,10 @@
     <string name="continue_as_guest">Lanjut tanpa masuk</string>
     <string name="copy">Salin</string>
     <string name="copy_link">Salin tautan</string>
+    <string name="delete">Hapus</string>
+    <string name="delete_comment_q">Hapus komentar ini?</string>
+    <string name="delete_post_desc">Video atau foto dihapus dari akun Anda dan postingan hilang dari Reelix. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="delete_post_q">Hapus postingan ini?</string>
     <string name="download_photos">Unduh foto</string>
     <string name="download_video">Unduh video</string>
     <string name="edit_profile">Edit profil</string>
@@ -83,6 +87,7 @@
     <string name="more_options">Opsi lainnya</string>
     <string name="msg_cache_cleared">Cache video dibersihkan</string>
     <string name="msg_copied">Disalin</string>
+    <string name="msg_deleted">Dihapus</string>
     <string name="msg_download_failed">Gagal mengunduh</string>
     <string name="msg_downloading">Mengunduh… (Film/Reelix)</string>
     <string name="msg_link_copied">Tautan disalin</string>

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.VideocamOff
@@ -133,6 +134,28 @@ object ReelOps {
     fun commentAdded(reel: Reel, patch: (String, (Reel) -> Reel) -> Unit) {
         patch(reel.id) { it.copy(comments = it.comments + 1) }
         AppGraph.interactions.recordComment(reel.id, reel.author)
+    }
+
+    /** Kendi gönderisini sil: önce Discussion, sonra kendi deposundaki dosyalar. */
+    fun delete(context: android.content.Context, reel: Reel, remove: (String) -> Unit) {
+        scope.launch {
+            try {
+                AppGraph.repo.deleteReel(reel)
+                remove(reel.id)
+                AppGraph.social.message(R.string.msg_deleted)
+                val up = AppGraph.uploader(context)
+                val login = AppGraph.social.me.value ?: up.login()
+                runCatching { up.deleteMedia(login, listOfNotNull(reel.videoUrl, reel.thumbUrl) + reel.photos) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppGraph.social.error(e)
+            }
+        }
+    }
+
+    fun commentDeleted(reel: Reel, patch: (String, (Reel) -> Reel) -> Unit) {
+        patch(reel.id) { it.copy(comments = (it.comments - 1).coerceAtLeast(0)) }
     }
 
     fun notInterested(reel: Reel, remove: (String) -> Unit) {
@@ -340,6 +363,7 @@ fun ReelPager(
                     notInterested = { ReelOps.notInterested(reel, onRemove) },
                     download = { downloadReel(context, reel) },
                     copyLink = { copyLink(context, reel) },
+                    delete = { ReelOps.delete(context, reel, onRemove) },
                 ),
             )
         }
@@ -351,6 +375,7 @@ fun ReelPager(
             reel = reel,
             onDismiss = { commentsFor = null },
             onAdded = { ReelOps.commentAdded(reel, onPatch) },
+            onDeleted = { ReelOps.commentDeleted(reel, onPatch) },
             onProfile = { login ->
                 commentsFor = null
                 nav.profile(login)
@@ -374,6 +399,7 @@ class ReelPageActions(
     val notInterested: () -> Unit,
     val download: () -> Unit,
     val copyLink: () -> Unit,
+    val delete: () -> Unit,
 )
 
 enum class Failure { GONE, ERROR }
@@ -413,7 +439,22 @@ private fun ReelPage(
     }
     var expanded by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val uri = LocalUriHandler.current
+    if (confirmDelete) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            icon = { Icon(Icons.Filled.Delete, null) },
+            title = { Text(stringResource(R.string.delete_post_q)) },
+            text = { Text(stringResource(R.string.delete_post_desc)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; actions.delete() }) {
+                    Text(stringResource(R.string.delete), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 
     Box(Modifier.fillMaxSize()) {
         if (reel.videoUrl != null) {
@@ -627,6 +668,9 @@ private fun ReelPage(
                     MenuItem(stringResource(if (reel.photos.isNotEmpty()) R.string.download_photos else R.string.download_video), Icons.Filled.Download) { menu = false; actions.download() }
                     MenuItem(stringResource(R.string.copy_link), Icons.Filled.Link) { menu = false; actions.copyLink() }
                     MenuItem(stringResource(R.string.open_on_github), Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
+                    if (isMe) {
+                        MenuItem(stringResource(R.string.delete), Icons.Filled.Delete) { menu = false; confirmDelete = true }
+                    }
                     if (!isMe) {
                         MenuItem(stringResource(R.string.not_interested), Icons.Filled.VisibilityOff) { menu = false; actions.notInterested() }
                     }

@@ -79,6 +79,12 @@ object ReelFormat {
 
     fun extractThumb(body: String): String? = thumbMarker.find(body)?.groupValues?.get(1)
 
+    /** Sahibi tarafından silinen gönderi işareti; reelix-feed botu bu gönderileri GitHub'dan siler. */
+    const val DELETED_MARKER = "<!-- reelix:deleted -->"
+    const val DELETED_BODY = "🗑️ This post was deleted by its author.\n\n$DELETED_MARKER"
+
+    fun isDeleted(body: String) = body.contains(DELETED_MARKER)
+
     fun extractPhotos(body: String): List<String> = photoMarker.findAll(body).map { it.groupValues[1] }.toList()
 
     /** Fotoğraf gönderisi gövdesi: GitHub'da görünen resimler + uygulamanın okuduğu işaretler. */

@@ -153,7 +153,7 @@ class ReelRepository(
             likes = heart?.obj("reactors")?.int("totalCount") ?: 0,
             liked = heart?.bool("viewerHasReacted") == true,
             comments = n.obj("comments")?.int("totalCount") ?: 0,
-            closed = n.bool("closed") == true,
+            closed = n.bool("closed") == true || ReelFormat.isDeleted(body),
         )
     }
 
@@ -420,6 +420,41 @@ class ReelRepository(
     private fun emoji(c: String?) = when (c) {
         "THUMBS_UP" -> "👍"; "THUMBS_DOWN" -> "👎"; "LAUGH" -> "😄"; "HOORAY" -> "🎉"
         "CONFUSED" -> "😕"; "ROCKET" -> "🚀"; "EYES" -> "👀"; else -> "❤️"
+    }
+
+    /**
+     * Gönderiyi siler. Repo yöneticisi doğrudan siler; diğer kullanıcılar GitHub'da
+     * Discussion silemediği için içerik "silindi" işaretiyle değiştirilip kapatılır,
+     * reelix-feed'deki bot da sonra GitHub'dan tamamen siler.
+     */
+    suspend fun deleteReel(reel: Reel) {
+        if (isGuest()) loginRequired()
+        val direct = runCatching {
+            api.graphql(
+                "mutation(${D}id: ID!) { deleteDiscussion(input: { id: ${D}id }) { discussion { id } } }",
+                mapOf("id" to reel.id),
+            )
+        }
+        if (direct.isSuccess) return
+        api.graphql(
+            "mutation(${D}id: ID!, ${D}b: String!) { updateDiscussion(input: { discussionId: ${D}id, body: ${D}b }) { discussion { id } } }",
+            mapOf("id" to reel.id, "b" to ReelFormat.DELETED_BODY),
+        )
+        runCatching {
+            api.graphql(
+                "mutation(${D}id: ID!) { closeDiscussion(input: { discussionId: ${D}id, reason: OUTDATED }) { discussion { id } } }",
+                mapOf("id" to reel.id),
+            )
+        }
+    }
+
+    /** Kendi yorumunu siler (GitHub buna izin veriyor). */
+    suspend fun deleteComment(commentId: String) {
+        if (isGuest()) loginRequired()
+        api.graphql(
+            "mutation(${D}id: ID!) { deleteDiscussionComment(input: { id: ${D}id }) { comment { id } } }",
+            mapOf("id" to commentId),
+        )
     }
 
     /** Fotoğraf gönderisi (1-10 fotoğraf) açar. */

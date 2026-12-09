@@ -14,6 +14,10 @@
     <string name="continue_as_guest">Продолжить без входа</string>
     <string name="copy">Копировать</string>
     <string name="copy_link">Копировать ссылку</string>
+    <string name="delete">Удалить</string>
+    <string name="delete_comment_q">Удалить комментарий?</string>
+    <string name="delete_post_desc">Видео или фото будут удалены из вашего аккаунта, а публикация исчезнет из Reelix. Это действие нельзя отменить.</string>
+    <string name="delete_post_q">Удалить публикацию?</string>
     <string name="download_photos">Скачать фото</string>
     <string name="download_video">Скачать видео</string>
     <string name="edit_profile">Редактировать профиль</string>
@@ -83,6 +87,7 @@
     <string name="more_options">Другие действия</string>
     <string name="msg_cache_cleared">Кэш видео очищен</string>
     <string name="msg_copied">Скопировано</string>
+    <string name="msg_deleted">Удалено</string>
     <string name="msg_download_failed">Не удалось скачать</string>
     <string name="msg_downloading">Загрузка… (Фильмы/Reelix)</string>
     <string name="msg_link_copied">Ссылка скопирована</string>

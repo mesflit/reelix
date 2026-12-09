@@ -14,6 +14,10 @@
     <string name="continue_as_guest">Continuar sem entrar</string>
     <string name="copy">Copiar</string>
     <string name="copy_link">Copiar link</string>
+    <string name="delete">Excluir</string>
+    <string name="delete_comment_q">Excluir este comentário?</string>
+    <string name="delete_post_desc">O vídeo ou as fotos são removidos da sua conta e a publicação some do Reelix. Isso não pode ser desfeito.</string>
+    <string name="delete_post_q">Excluir esta publicação?</string>
     <string name="download_photos">Baixar fotos</string>
     <string name="download_video">Baixar vídeo</string>
     <string name="edit_profile">Editar perfil</string>
@@ -83,6 +87,7 @@
     <string name="more_options">Mais opções</string>
     <string name="msg_cache_cleared">Cache de vídeo limpo</string>
     <string name="msg_copied">Copiado</string>
+    <string name="msg_deleted">Excluído</string>
     <string name="msg_download_failed">Falha no download</string>
     <string name="msg_downloading">Baixando… (Filmes/Reelix)</string>
     <string name="msg_link_copied">Link copiado</string>

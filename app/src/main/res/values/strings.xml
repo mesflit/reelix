@@ -15,6 +15,10 @@
     <string name="continue_as_guest">Continue without signing in</string>
     <string name="copy">Copy</string>
     <string name="copy_link">Copy link</string>
+    <string name="delete">Delete</string>
+    <string name="delete_comment_q">Delete this comment?</string>
+    <string name="delete_post_desc">The video or photos are removed from your account and the post disappears from Reelix. This can\'t be undone.</string>
+    <string name="delete_post_q">Delete this post?</string>
     <string name="download_photos">Download photos</string>
     <string name="download_video">Download video</string>
     <string name="edit_profile">Edit profile</string>
@@ -84,6 +88,7 @@
     <string name="more_options">More options</string>
     <string name="msg_cache_cleared">Video cache cleared</string>
     <string name="msg_copied">Copied</string>
+    <string name="msg_deleted">Deleted</string>
     <string name="msg_download_failed">Download failed</string>
     <string name="msg_downloading">Downloading… (Movies/Reelix)</string>
     <string name="msg_link_copied">Link copied</string>

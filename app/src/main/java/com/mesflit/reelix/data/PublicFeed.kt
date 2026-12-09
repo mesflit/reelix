@@ -49,6 +49,7 @@ class PublicFeed(private val http: OkHttpClient, private val url: String) {
             val reels = root.arr("reels").objects().mapNotNull { n ->
                 val id = n.str("id") ?: return@mapNotNull null
                 val body = n.str("body").orEmpty()
+                if (ReelFormat.isDeleted(body)) return@mapNotNull null
                 comments[id] = n.arr("recentComments").objects().mapNotNull { c ->
                     Comment(
                         id = c.str("id") ?: return@mapNotNull null,
