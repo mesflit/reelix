@@ -14,6 +14,7 @@
     <string name="continue_as_guest">Continuar sem entrar</string>
     <string name="copy">Copiar</string>
     <string name="copy_link">Copiar link</string>
+    <string name="download_photos">Baixar fotos</string>
     <string name="download_video">Baixar vídeo</string>
     <string name="edit_profile">Editar perfil</string>
     <string name="empty_comments">Ainda não há comentários. Seja o primeiro!</string>
@@ -33,6 +34,7 @@
     <string name="err_empty_response">O GitHub retornou uma resposta vazia. Tente novamente.</string>
     <string name="err_feed_repo_missing">Repositório do feed não encontrado: %1$s</string>
     <string name="err_follow_failed">Não foi possível atualizar o seguimento</string>
+    <string name="err_follow_list">Não foi possível carregar a lista</string>
     <string name="err_follow_permission">Sem permissão para seguir. Saia e entre novamente com o GitHub.</string>
     <string name="err_forbidden">Acesso negado ou limite de solicitações atingido. Tente mais tarde.</string>
     <string name="err_github">Erro do GitHub (%1$d)</string>
@@ -100,6 +102,7 @@
     <string name="open_on_github">Abrir no GitHub</string>
     <string name="or">ou</string>
     <string name="photo">Foto</string>
+    <string name="photos_selected">%1$d/%2$d fotos selecionadas</string>
     <string name="pick_video">Escolher um vídeo</string>
     <string name="popular">Populares</string>
     <string name="read_more">Ler mais</string>
@@ -146,6 +149,7 @@
     <string name="stage_posting">Criando publicação…</string>
     <string name="stage_preparing">Preparando…</string>
     <string name="stage_uploading">Enviando vídeo… %1$d%%</string>
+    <string name="stage_uploading_photos">Enviando fotos… %1$d/%2$d</string>
     <string name="stat_followers">Seguidores</string>
     <string name="stat_following">Seguindo</string>
     <string name="stat_likes">Curtidas</string>
@@ -162,7 +166,9 @@
     <string name="time_now">agora</string>
     <string name="trending_tags">Hashtags em alta</string>
     <string name="upload_notice">Seu vídeo é enviado como arquivo de release para o repositório público “%1$s” da sua conta do GitHub, e uma Discussion é criada em %2$s. Tudo o que você compartilha é público.</string>
+    <string name="upload_photos">Fotos</string>
     <string name="upload_reel">Enviar um reel</string>
+    <string name="upload_video">Vídeo</string>
     <string name="video_error">Não foi possível reproduzir o vídeo</string>
     <string name="video_error_desc">Verifique sua conexão</string>
     <string name="video_removed">Este vídeo foi removido</string>

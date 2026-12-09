@@ -14,6 +14,7 @@
     <string name="continue_as_guest">Continua senza accedere</string>
     <string name="copy">Copia</string>
     <string name="copy_link">Copia link</string>
+    <string name="download_photos">Scarica le foto</string>
     <string name="download_video">Scarica video</string>
     <string name="edit_profile">Modifica profilo</string>
     <string name="empty_comments">Ancora nessun commento. Scrivi il primo!</string>
@@ -33,6 +34,7 @@
     <string name="err_empty_response">GitHub ha restituito una risposta vuota. Riprova.</string>
     <string name="err_feed_repo_missing">Repository del feed non trovato: %1$s</string>
     <string name="err_follow_failed">Impossibile aggiornare il follow</string>
+    <string name="err_follow_list">Impossibile caricare l’elenco</string>
     <string name="err_follow_permission">Nessun permesso per seguire. Esci e accedi di nuovo con GitHub.</string>
     <string name="err_forbidden">Accesso negato o limite di richieste raggiunto. Riprova più tardi.</string>
     <string name="err_github">Errore di GitHub (%1$d)</string>
@@ -100,6 +102,7 @@
     <string name="open_on_github">Apri su GitHub</string>
     <string name="or">oppure</string>
     <string name="photo">Foto</string>
+    <string name="photos_selected">%1$d/%2$d foto selezionate</string>
     <string name="pick_video">Scegli un video</string>
     <string name="popular">Popolari</string>
     <string name="read_more">Leggi tutto</string>
@@ -146,6 +149,7 @@
     <string name="stage_posting">Creazione del post…</string>
     <string name="stage_preparing">Preparazione…</string>
     <string name="stage_uploading">Caricamento video… %1$d%%</string>
+    <string name="stage_uploading_photos">Caricamento foto… %1$d/%2$d</string>
     <string name="stat_followers">Follower</string>
     <string name="stat_following">Seguiti</string>
     <string name="stat_likes">Mi piace</string>
@@ -162,7 +166,9 @@
     <string name="time_now">ora</string>
     <string name="trending_tags">Hashtag di tendenza</string>
     <string name="upload_notice">Il tuo video viene caricato come file di release nel repository pubblico “%1$s” del tuo account GitHub e viene creata una Discussion in %2$s. Tutto ciò che condividi è pubblico.</string>
+    <string name="upload_photos">Foto</string>
     <string name="upload_reel">Carica un reel</string>
+    <string name="upload_video">Video</string>
     <string name="video_error">Impossibile riprodurre il video</string>
     <string name="video_error_desc">Controlla la connessione</string>
     <string name="video_removed">Questo video è stato rimosso</string>

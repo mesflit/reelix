@@ -47,7 +47,7 @@ object FeedAlgorithm {
         now: Instant,
         rnd: Random,
     ): Double {
-        if (r.videoUrl == null) return -100.0
+        if (!r.hasMedia) return -100.0
 
         val ageHours = runCatching { Duration.between(Instant.parse(r.createdAt), now).toMinutes() / 60.0 }
             .getOrDefault(24.0).coerceAtLeast(0.0)
@@ -74,7 +74,7 @@ object FeedAlgorithm {
     /** Keşfet için popüler sıralama: etkileşim ağırlıklı, tazelikle dengelenmiş. */
     fun trending(reels: List<Reel>): List<Reel> {
         val now = Instant.now()
-        return reels.filter { it.videoUrl != null }.sortedByDescending { r ->
+        return reels.filter { it.hasMedia }.sortedByDescending { r ->
             val ageHours = runCatching { Duration.between(Instant.parse(r.createdAt), now).toMinutes() / 60.0 }
                 .getOrDefault(24.0).coerceAtLeast(0.0)
             (r.likes + 2.0 * r.comments + 1.0) / Math.pow(ageHours + 2.0, 1.2)

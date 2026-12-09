@@ -14,6 +14,7 @@
     <string name="continue_as_guest">Giriş yapmadan devam et</string>
     <string name="copy">Kopyala</string>
     <string name="copy_link">Linki kopyala</string>
+    <string name="download_photos">Fotoğrafları indir</string>
     <string name="download_video">Videoyu indir</string>
     <string name="edit_profile">Profili düzenle</string>
     <string name="empty_comments">Henüz yorum yok. İlk yorumu sen yaz!</string>
@@ -33,6 +34,7 @@
     <string name="err_empty_response">GitHub boş yanıt döndü. Tekrar dene.</string>
     <string name="err_feed_repo_missing">Akış reposu bulunamadı: %1$s</string>
     <string name="err_follow_failed">Takip durumu güncellenemedi</string>
+    <string name="err_follow_list">Liste yüklenemedi</string>
     <string name="err_follow_permission">Takip izni yok. Çıkış yapıp tekrar GitHub ile giriş yap.</string>
     <string name="err_forbidden">Erişim reddedildi veya istek sınırı aşıldı. Biraz sonra tekrar dene.</string>
     <string name="err_github">GitHub hatası (%1$d)</string>
@@ -100,6 +102,7 @@
     <string name="open_on_github">GitHub\'da aç</string>
     <string name="or">veya</string>
     <string name="photo">Fotoğraf</string>
+    <string name="photos_selected">%1$d/%2$d fotoğraf seçildi</string>
     <string name="pick_video">Video seç</string>
     <string name="popular">Popüler</string>
     <string name="read_more">Devamını oku</string>
@@ -146,6 +149,7 @@
     <string name="stage_posting">Gönderi oluşturuluyor…</string>
     <string name="stage_preparing">Hazırlanıyor…</string>
     <string name="stage_uploading">Video yükleniyor… %%%1$d</string>
+    <string name="stage_uploading_photos">Fotoğraflar yükleniyor… %1$d/%2$d</string>
     <string name="stat_followers">Takipçi</string>
     <string name="stat_following">Takip</string>
     <string name="stat_likes">Beğeni</string>
@@ -162,7 +166,9 @@
     <string name="time_now">şimdi</string>
     <string name="trending_tags">Gündemdeki etiketler</string>
     <string name="upload_notice">Videon, GitHub hesabındaki herkese açık “%1$s” reposuna release dosyası olarak yüklenir ve %2$s reposunda bir Discussion açılır. Paylaştığın her şey herkese açıktır.</string>
+    <string name="upload_photos">Fotoğraf</string>
     <string name="upload_reel">Reel yükle</string>
+    <string name="upload_video">Video</string>
     <string name="video_error">Video oynatılamadı</string>
     <string name="video_error_desc">Bağlantını kontrol et</string>
     <string name="video_removed">Bu video kaldırılmış</string>

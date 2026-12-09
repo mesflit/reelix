@@ -14,6 +14,7 @@
     <string name="continue_as_guest">Продолжить без входа</string>
     <string name="copy">Копировать</string>
     <string name="copy_link">Копировать ссылку</string>
+    <string name="download_photos">Скачать фото</string>
     <string name="download_video">Скачать видео</string>
     <string name="edit_profile">Редактировать профиль</string>
     <string name="empty_comments">Комментариев пока нет. Будьте первым!</string>
@@ -33,6 +34,7 @@
     <string name="err_empty_response">GitHub вернул пустой ответ. Попробуйте ещё раз.</string>
     <string name="err_feed_repo_missing">Репозиторий ленты не найден: %1$s</string>
     <string name="err_follow_failed">Не удалось обновить подписку</string>
+    <string name="err_follow_list">Не удалось загрузить список</string>
     <string name="err_follow_permission">Нет разрешения на подписку. Выйдите и снова войдите через GitHub.</string>
     <string name="err_forbidden">Доступ запрещён или превышен лимит запросов. Попробуйте позже.</string>
     <string name="err_github">Ошибка GitHub (%1$d)</string>
@@ -100,6 +102,7 @@
     <string name="open_on_github">Открыть на GitHub</string>
     <string name="or">или</string>
     <string name="photo">Фото</string>
+    <string name="photos_selected">Выбрано фото: %1$d/%2$d</string>
     <string name="pick_video">Выбрать видео</string>
     <string name="popular">Популярное</string>
     <string name="read_more">Читать далее</string>
@@ -146,6 +149,7 @@
     <string name="stage_posting">Создание публикации…</string>
     <string name="stage_preparing">Подготовка…</string>
     <string name="stage_uploading">Загрузка видео… %1$d%%</string>
+    <string name="stage_uploading_photos">Загрузка фото… %1$d/%2$d</string>
     <string name="stat_followers">Подписчики</string>
     <string name="stat_following">Подписки</string>
     <string name="stat_likes">Лайки</string>
@@ -162,7 +166,9 @@
     <string name="time_now">сейчас</string>
     <string name="trending_tags">Популярные хэштеги</string>
     <string name="upload_notice">Видео загружается как файл релиза в публичный репозиторий «%1$s» вашего аккаунта GitHub, а в %2$s создаётся Discussion. Всё, чем вы делитесь, видно всем.</string>
+    <string name="upload_photos">Фото</string>
     <string name="upload_reel">Загрузить рилс</string>
+    <string name="upload_video">Видео</string>
     <string name="video_error">Не удалось воспроизвести видео</string>
     <string name="video_error_desc">Проверьте подключение</string>
     <string name="video_removed">Это видео удалено</string>

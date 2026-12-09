@@ -1,6 +1,9 @@
 package com.mesflit.reelix.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -273,6 +276,7 @@ private fun ImageViewer(url: String, onDismiss: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CommentRow(
     c: Comment,
@@ -287,7 +291,37 @@ private fun CommentRow(
     val images = remember(c.body) { ReelFormat.commentImages(c.body) }
     var expanded by remember { mutableStateOf(false) }
     var overflows by remember { mutableStateOf(false) }
-    Row {
+    var menu by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    // Uzun bas: kopyala / yanıtla
+    Box {
+    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        if (text.isNotEmpty()) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(R.string.copy)) },
+                leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
+                onClick = {
+                    menu = false
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+                    toast(context, context.getString(R.string.msg_copied))
+                },
+            )
+        }
+        androidx.compose.material3.DropdownMenuItem(
+            text = { Text(stringResource(R.string.reply)) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, null) },
+            onClick = { menu = false; onReply() },
+        )
+    }
+    Row(
+        Modifier.combinedClickable(
+            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+            indication = null,
+            onClick = {},
+            onLongClick = { menu = true },
+        ),
+    ) {
         Avatar(c.avatarUrl, 34.dp, Modifier.clickable(onClick = onProfile))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -351,5 +385,6 @@ private fun CommentRow(
             )
             if (c.likes > 0) Text(compactCount(c.likes), color = Color.Gray, fontSize = 11.sp)
         }
+    }
     }
 }

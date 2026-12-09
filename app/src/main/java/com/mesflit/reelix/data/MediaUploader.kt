@@ -90,9 +90,23 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         return Uploaded(videoUrl, thumbUrl)
     }
 
-    /** Yorum için fotoğraf/GIF yükler, linkini döner. */
-    suspend fun uploadImage(uri: Uri, login: String, onProgress: (Float) -> Unit): String {
+    /**
+     * Fotoğraf/GIF yükler, linkini döner.
+     * [shrink]: büyük fotoğrafları en fazla 2048 px'e küçültüp JPEG yapar (GIF'lere dokunmaz).
+     */
+    suspend fun uploadImage(uri: Uri, login: String, shrink: Boolean = false, onProgress: (Float) -> Unit): String {
         val info = info(uri)
+        if (shrink && !info.mime.contains("gif")) {
+            shrunk(uri)?.let { bytes ->
+                ensureRepo(login)
+                val releaseId = ensureRelease(login)
+                val url = "https://uploads.github.com/repos/$login/$MEDIA_REPO/releases/$releaseId/assets?name=photo-${System.currentTimeMillis()}.jpg"
+                onProgress(0.5f)
+                val asset = api.upload(url, bytes.toRequestBody("image/jpeg".toMediaType()))
+                onProgress(1f)
+                return asset.str("browser_download_url") ?: throw appError(500, R.string.err_upload_link)
+            }
+        }
         if (info.size <= 0) throw appError(400, R.string.err_video_open)
         if (info.size > MAX_IMAGE_BYTES) throw appError(400, R.string.err_image_too_big, MAX_IMAGE_BYTES / 1024 / 1024)
         ensureRepo(login)
@@ -106,6 +120,27 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         val url = "https://uploads.github.com/repos/$login/$MEDIA_REPO/releases/$releaseId/assets?name=img-${System.currentTimeMillis()}.$ext"
         val asset = api.upload(url, UriRequestBody(resolver, uri, info.size, info.mime.toMediaType(), onProgress))
         return asset.str("browser_download_url") ?: throw appError(500, R.string.err_upload_link)
+    }
+
+    /** Android 9+: ImageDecoder EXIF yönünü uygular; en uzun kenar 2048 px, JPEG %88. */
+    private suspend fun shrunk(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        if (android.os.Build.VERSION.SDK_INT < 28) return@withContext null
+        try {
+            val src = android.graphics.ImageDecoder.createSource(resolver, uri)
+            val bmp = android.graphics.ImageDecoder.decodeBitmap(src) { decoder, imgInfo, _ ->
+                val w = imgInfo.size.width
+                val h = imgInfo.size.height
+                val scale = 2048f / maxOf(w, h)
+                if (scale < 1f) decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+                decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+            ByteArrayOutputStream().use { out ->
+                bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                out.toByteArray()
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private suspend fun thumbnail(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {

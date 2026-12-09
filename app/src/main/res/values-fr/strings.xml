@@ -14,6 +14,7 @@
     <string name="continue_as_guest">Continuer sans se connecter</string>
     <string name="copy">Copier</string>
     <string name="copy_link">Copier le lien</string>
+    <string name="download_photos">Télécharger les photos</string>
     <string name="download_video">Télécharger la vidéo</string>
     <string name="edit_profile">Modifier le profil</string>
     <string name="empty_comments">Aucun commentaire pour l’instant. Soyez le premier !</string>
@@ -33,6 +34,7 @@
     <string name="err_empty_response">GitHub a renvoyé une réponse vide. Réessayez.</string>
     <string name="err_feed_repo_missing">Dépôt du fil introuvable : %1$s</string>
     <string name="err_follow_failed">Impossible de mettre à jour l’abonnement</string>
+    <string name="err_follow_list">Impossible de charger la liste</string>
     <string name="err_follow_permission">Pas d’autorisation pour suivre. Déconnectez-vous puis reconnectez-vous avec GitHub.</string>
     <string name="err_forbidden">Accès refusé ou limite de requêtes atteinte. Réessayez plus tard.</string>
     <string name="err_github">Erreur GitHub (%1$d)</string>
@@ -100,6 +102,7 @@
     <string name="open_on_github">Ouvrir sur GitHub</string>
     <string name="or">ou</string>
     <string name="photo">Photo</string>
+    <string name="photos_selected">%1$d/%2$d photos sélectionnées</string>
     <string name="pick_video">Choisir une vidéo</string>
     <string name="popular">Populaires</string>
     <string name="read_more">Lire la suite</string>
@@ -146,6 +149,7 @@
     <string name="stage_posting">Création de la publication…</string>
     <string name="stage_preparing">Préparation…</string>
     <string name="stage_uploading">Envoi de la vidéo… %1$d %%</string>
+    <string name="stage_uploading_photos">Envoi des photos… %1$d/%2$d</string>
     <string name="stat_followers">Abonnés</string>
     <string name="stat_following">Abonnements</string>
     <string name="stat_likes">J’aime</string>
@@ -162,7 +166,9 @@
     <string name="time_now">maintenant</string>
     <string name="trending_tags">Hashtags tendance</string>
     <string name="upload_notice">Votre vidéo est envoyée comme fichier de release dans le dépôt public « %1$s » de votre compte GitHub, et une Discussion est créée dans %2$s. Tout ce que vous partagez est public.</string>
+    <string name="upload_photos">Photos</string>
     <string name="upload_reel">Publier un reel</string>
+    <string name="upload_video">Vidéo</string>
     <string name="video_error">Impossible de lire la vidéo</string>
     <string name="video_error_desc">Vérifiez votre connexion</string>
     <string name="video_removed">Cette vidéo a été supprimée</string>

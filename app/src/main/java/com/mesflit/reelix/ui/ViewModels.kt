@@ -262,6 +262,9 @@ class InboxViewModel : ViewModel() {
 
 data class UploadState(
     val uri: Uri? = null,
+    /** Fotoğraf gönderisi (video yerine) */
+    val photos: List<Uri> = emptyList(),
+    val photoIndex: Int = 0,
     val info: String? = null,
     val caption: String = "",
     val progress: Float? = null,
@@ -277,6 +280,13 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UploadState())
     val state: StateFlow<UploadState> = _state
 
+    fun pickPhotos(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        _state.update { it.copy(photos = uris.take(MAX_PHOTOS), uri = null, info = null, error = null) }
+    }
+
+    fun removePhoto(uri: Uri) = _state.update { it.copy(photos = it.photos - uri) }
+
     fun pick(uri: Uri) {
         val i = uploader.info(uri)
         val mb = if (i.size > 0) String.format(java.util.Locale.ROOT, "%.1f MB", i.size / 1024f / 1024f) else "? MB"
@@ -284,6 +294,7 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(
                 uri = uri,
+                photos = emptyList(),
                 info = "${i.name} · $mb",
                 error = if (tooBig) appError(400, R.string.err_video_too_big, MediaUploader.MAX_BYTES / 1024 / 1024) else null,
             )
@@ -299,8 +310,9 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
 
     fun upload() {
         val s = _state.value
-        val uri = s.uri ?: return
         if (s.progress != null) return
+        if (s.photos.isNotEmpty()) return uploadPhotos(s)
+        val uri = s.uri ?: return
         viewModelScope.launch {
             _state.update { it.copy(progress = 0f, stage = Stage.PREPARING, error = null) }
             try {
@@ -319,7 +331,34 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun uploadPhotos(s: UploadState) {
+        viewModelScope.launch {
+            _state.update { it.copy(progress = 0f, stage = Stage.PREPARING, error = null) }
+            try {
+                val login = uploader.login()
+                val n = s.photos.size
+                val urls = s.photos.mapIndexed { i, uri ->
+                    _state.update { it.copy(stage = Stage.UPLOADING, photoIndex = i + 1) }
+                    uploader.uploadImage(uri, login, shrink = true) { p ->
+                        _state.update { it.copy(progress = (i + p) / n * 0.95f) }
+                    }
+                }
+                _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
+                AppGraph.repo.createPhotoPost(s.caption, urls, login)
+                _state.update { it.copy(progress = 1f, stage = Stage.DONE, done = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(progress = null, stage = null, error = e) }
+            }
+        }
+    }
+
     fun reset() {
         _state.value = UploadState()
+    }
+
+    companion object {
+        const val MAX_PHOTOS = 10
     }
 }

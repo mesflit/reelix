@@ -144,7 +144,8 @@ class ReelRepository(
             title = n.str("title").orEmpty(),
             caption = ReelFormat.caption(body).ifBlank { n.str("title").orEmpty() },
             videoUrl = ReelFormat.extractVideo(body),
-            thumbUrl = ReelFormat.extractThumb(body),
+            thumbUrl = ReelFormat.extractThumb(body) ?: ReelFormat.extractPhotos(body).firstOrNull(),
+            photos = ReelFormat.extractPhotos(body),
             url = n.str("url").orEmpty(),
             author = author?.str("login") ?: "ghost",
             avatarUrl = author?.str("avatarUrl"),
@@ -274,6 +275,16 @@ class ReelRepository(
             viewerIsFollowing = u.bool("viewerIsFollowing") == true,
             isViewer = u.bool("isViewer") == true,
         )
+    }
+
+    /** Bir kullanıcının takipçileri veya takip ettikleri (sayfa başı 50). Giriş gerekmez. */
+    suspend fun follows(login: String, followers: Boolean, page: Int): List<UserHit> {
+        val kind = if (followers) "followers" else "following"
+        val res = api.rest("GET", "/users/${java.net.URLEncoder.encode(login, "UTF-8")}/$kind?per_page=50&page=$page")
+        api.throwIfFailed(res, R.string.err_follow_list)
+        return (res.body as? JsonArray).objects().mapNotNull { u ->
+            u.str("login")?.let { UserHit(it, null, u.str("avatar_url")) }
+        }
     }
 
     /** Gerçek GitHub takibi (user:follow izni gerekir). */
@@ -409,6 +420,29 @@ class ReelRepository(
     private fun emoji(c: String?) = when (c) {
         "THUMBS_UP" -> "👍"; "THUMBS_DOWN" -> "👎"; "LAUGH" -> "😄"; "HOORAY" -> "🎉"
         "CONFUSED" -> "😕"; "ROCKET" -> "🚀"; "EYES" -> "👀"; else -> "❤️"
+    }
+
+    /** Fotoğraf gönderisi (1-10 fotoğraf) açar. */
+    suspend fun createPhotoPost(caption: String, photos: List<String>, login: String): String {
+        if (isGuest()) loginRequired()
+        val m = meta()
+        val d = api.graphql(
+            """
+            mutation(${D}repo: ID!, ${D}cat: ID!, ${D}title: String!, ${D}body: String!) {
+              createDiscussion(input: { repositoryId: ${D}repo, categoryId: ${D}cat,
+                                        title: ${D}title, body: ${D}body }) {
+                discussion { url }
+              }
+            }
+            """.trimIndent(),
+            mapOf(
+                "repo" to m.repoId,
+                "cat" to m.categoryId,
+                "title" to ReelFormat.title(caption, login),
+                "body" to ReelFormat.photoBody(caption, photos),
+            ),
+        )
+        return d.obj("createDiscussion")?.obj("discussion")?.str("url").orEmpty()
     }
 
     /** Yeni reel Discussion'ı açar, URL'sini döner. */

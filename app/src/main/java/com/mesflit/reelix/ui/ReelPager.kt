@@ -438,6 +438,11 @@ private fun ReelPage(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+        } else if (reel.photos.isNotEmpty()) {
+            PhotoCarousel(reel.photos, onDoubleTap = {
+                burst = true
+                actions.doubleTapLike()
+            })
         } else {
             Column(
                 Modifier.align(Alignment.Center).padding(32.dp),
@@ -448,8 +453,8 @@ private fun ReelPage(
             }
         }
 
-        // Dokunma katmanı: tek = duraklat, çift = beğen
-        Box(
+        // Dokunma katmanı (video): tek = duraklat, çift = beğen
+        if (reel.photos.isEmpty()) Box(
             Modifier
                 .fillMaxSize()
                 .pointerInput(reel.id) {
@@ -507,8 +512,8 @@ private fun ReelPage(
             Icon(Icons.Filled.Favorite, null, tint = Pink, modifier = Modifier.size(120.dp))
         }
 
-        // Ses düğmesi (sağ üst, sekmelerin altında)
-        IconButton(
+        // Ses düğmesi (sağ üst, sekmelerin altında) — sadece videolarda
+        if (reel.videoUrl != null) IconButton(
             onClick = actions.mute,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -619,7 +624,7 @@ private fun ReelPage(
             Box {
                 ActionButton(Icons.Filled.MoreHoriz, "", onClick = { menu = true })
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    MenuItem(stringResource(R.string.download_video), Icons.Filled.Download) { menu = false; actions.download() }
+                    MenuItem(stringResource(if (reel.photos.isNotEmpty()) R.string.download_photos else R.string.download_video), Icons.Filled.Download) { menu = false; actions.download() }
                     MenuItem(stringResource(R.string.copy_link), Icons.Filled.Link) { menu = false; actions.copyLink() }
                     MenuItem(stringResource(R.string.open_on_github), Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
                     if (!isMe) {
@@ -665,4 +670,55 @@ private fun VideoSize.displayAspect(): Float? {
     val w = width * pixelWidthHeightRatio
     val h = height.toFloat()
     return if (rotated) h / w else w / h
+}
+
+/** Fotoğraf gönderisi: yana kaydırılan fotoğraflar + sayfa noktaları. Çift dokunuş beğenir. */
+@Composable
+private fun PhotoCarousel(photos: List<String>, onDoubleTap: () -> Unit) {
+    val state = androidx.compose.foundation.pager.rememberPagerState { photos.size }
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            key = { photos[it] },
+        ) { i ->
+            coil.compose.AsyncImage(
+                model = photos[i],
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onDoubleTap() }) },
+            )
+        }
+        if (photos.size > 1) {
+            // Sayfa sayacı (sağ üst) ve noktalar (alt orta)
+            Text(
+                "${state.currentPage + 1}/${photos.size}",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 144.dp, end = 12.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                repeat(photos.size) { i ->
+                    Box(
+                        Modifier
+                            .size(if (i == state.currentPage) 7.dp else 6.dp)
+                            .background(
+                                if (i == state.currentPage) Color.White else Color.White.copy(alpha = 0.45f),
+                                CircleShape,
+                            ),
+                    )
+                }
+            }
+        }
+    }
 }

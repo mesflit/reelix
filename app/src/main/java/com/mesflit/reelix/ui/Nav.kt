@@ -13,6 +13,7 @@ sealed interface Route {
     data object Settings : Route
     data object Login : Route
     data class Search(val query: String) : Route
+    data class Follows(val login: String, val followers: Boolean) : Route
 }
 
 class Navigator {

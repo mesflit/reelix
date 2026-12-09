@@ -14,6 +14,7 @@
     <string name="continue_as_guest">Lanjut tanpa masuk</string>
     <string name="copy">Salin</string>
     <string name="copy_link">Salin tautan</string>
+    <string name="download_photos">Unduh foto</string>
     <string name="download_video">Unduh video</string>
     <string name="edit_profile">Edit profil</string>
     <string name="empty_comments">Belum ada komentar. Jadilah yang pertama!</string>
@@ -33,6 +34,7 @@
     <string name="err_empty_response">GitHub mengembalikan respons kosong. Coba lagi.</string>
     <string name="err_feed_repo_missing">Repositori feed tidak ditemukan: %1$s</string>
     <string name="err_follow_failed">Tidak dapat memperbarui status mengikuti</string>
+    <string name="err_follow_list">Tidak dapat memuat daftar</string>
     <string name="err_follow_permission">Tidak ada izin untuk mengikuti. Keluar lalu masuk lagi dengan GitHub.</string>
     <string name="err_forbidden">Akses ditolak atau batas permintaan tercapai. Coba lagi nanti.</string>
     <string name="err_github">Kesalahan GitHub (%1$d)</string>
@@ -100,6 +102,7 @@
     <string name="open_on_github">Buka di GitHub</string>
     <string name="or">atau</string>
     <string name="photo">Foto</string>
+    <string name="photos_selected">%1$d/%2$d foto dipilih</string>
     <string name="pick_video">Pilih video</string>
     <string name="popular">Populer</string>
     <string name="read_more">Baca selengkapnya</string>
@@ -146,6 +149,7 @@
     <string name="stage_posting">Membuat postingan…</string>
     <string name="stage_preparing">Menyiapkan…</string>
     <string name="stage_uploading">Mengunggah video… %1$d%%</string>
+    <string name="stage_uploading_photos">Mengunggah foto… %1$d/%2$d</string>
     <string name="stat_followers">Pengikut</string>
     <string name="stat_following">Mengikuti</string>
     <string name="stat_likes">Suka</string>
@@ -162,7 +166,9 @@
     <string name="time_now">baru saja</string>
     <string name="trending_tags">Tagar populer</string>
     <string name="upload_notice">Video Anda diunggah sebagai file rilis ke repositori publik “%1$s” di akun GitHub Anda, dan sebuah Discussion dibuat di %2$s. Semua yang Anda bagikan bersifat publik.</string>
+    <string name="upload_photos">Foto</string>
     <string name="upload_reel">Unggah reel</string>
+    <string name="upload_video">Video</string>
     <string name="video_error">Tidak dapat memutar video</string>
     <string name="video_error_desc">Periksa koneksi Anda</string>
     <string name="video_removed">Video ini telah dihapus</string>

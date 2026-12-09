@@ -15,7 +15,12 @@ data class Reel(
     val liked: Boolean,
     val comments: Int,
     val closed: Boolean = false,
+    /** Fotoğraf gönderisi: resim linkleri (video yerine) */
+    val photos: List<String> = emptyList(),
 )
+
+/** Gösterilecek medyası var mı (video veya fotoğraf) */
+val Reel.hasMedia: Boolean get() = videoUrl != null || photos.isNotEmpty()
 
 data class Comment(
     val id: String,
@@ -59,6 +64,7 @@ data class Activity(
 object ReelFormat {
     private val marker = Regex("""<!--\s*reel:(\S+?)\s*-->""")
     private val thumbMarker = Regex("""<!--\s*thumb:(\S+?)\s*-->""")
+    private val photoMarker = Regex("""<!--\s*photo:(\S+?)\s*-->""")
     private val attachment = Regex("""https://github\.com/user-attachments/assets/[0-9a-fA-F-]+""")
     private val direct = Regex("""https?://[^\s)"'<>]+?\.(mp4|webm|mov|m4v)(\?[^\s)"'<>]*)?""", RegexOption.IGNORE_CASE)
     private val html = Regex("""<video[^>]*>.*?</video>|<[^>]+>""", RegexOption.DOT_MATCHES_ALL)
@@ -73,9 +79,20 @@ object ReelFormat {
 
     fun extractThumb(body: String): String? = thumbMarker.find(body)?.groupValues?.get(1)
 
+    fun extractPhotos(body: String): List<String> = photoMarker.findAll(body).map { it.groupValues[1] }.toList()
+
+    /** Fotoğraf gönderisi gövdesi: GitHub'da görünen resimler + uygulamanın okuduğu işaretler. */
+    fun photoBody(caption: String, photos: List<String>): String = buildString {
+        if (caption.isNotBlank()) append(caption.trim()).append("\n\n")
+        photos.forEach { append("![photo](").append(it).append(")\n") }
+        append("\n")
+        photos.forEach { append("<!-- photo:").append(it).append(" -->\n") }
+    }.trimEnd()
+
     fun caption(body: String): String = body
         .replace(marker, "")
         .replace(thumbMarker, "")
+        .replace(photoMarker, "")
         .replace(mdImage, "")
         .replace(attachment, "")
         .replace(direct, "")

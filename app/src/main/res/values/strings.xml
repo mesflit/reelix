@@ -15,6 +15,7 @@
     <string name="continue_as_guest">Continue without signing in</string>
     <string name="copy">Copy</string>
     <string name="copy_link">Copy link</string>
+    <string name="download_photos">Download photos</string>
     <string name="download_video">Download video</string>
     <string name="edit_profile">Edit profile</string>
     <string name="empty_comments">No comments yet. Be the first!</string>
@@ -34,6 +35,7 @@
     <string name="err_empty_response">GitHub returned an empty response. Please try again.</string>
     <string name="err_feed_repo_missing">Feed repository not found: %1$s</string>
     <string name="err_follow_failed">Couldn\'t update follow status</string>
+    <string name="err_follow_list">Couldn\'t load the list</string>
     <string name="err_follow_permission">No permission to follow. Log out and sign in again with GitHub.</string>
     <string name="err_forbidden">Access denied or rate limit reached. Please try again later.</string>
     <string name="err_github">GitHub error (%1$d)</string>
@@ -101,6 +103,7 @@
     <string name="open_on_github">Open on GitHub</string>
     <string name="or">or</string>
     <string name="photo">Photo</string>
+    <string name="photos_selected">%1$d/%2$d photos selected</string>
     <string name="pick_video">Pick a video</string>
     <string name="popular">Popular</string>
     <string name="read_more">Read more</string>
@@ -147,6 +150,7 @@
     <string name="stage_posting">Creating post…</string>
     <string name="stage_preparing">Preparing…</string>
     <string name="stage_uploading">Uploading video… %1$d%%</string>
+    <string name="stage_uploading_photos">Uploading photos… %1$d/%2$d</string>
     <string name="stat_followers">Followers</string>
     <string name="stat_following">Following</string>
     <string name="stat_likes">Likes</string>
@@ -163,7 +167,9 @@
     <string name="time_now">now</string>
     <string name="trending_tags">Trending hashtags</string>
     <string name="upload_notice">Your video is uploaded as a release file to the public “%1$s” repository in your GitHub account, and a Discussion is created in %2$s. Everything you share is public.</string>
+    <string name="upload_photos">Photos</string>
     <string name="upload_reel">Upload a reel</string>
+    <string name="upload_video">Video</string>
     <string name="video_error">Couldn\'t play the video</string>
     <string name="video_error_desc">Check your connection</string>
     <string name="video_removed">This video was removed</string>

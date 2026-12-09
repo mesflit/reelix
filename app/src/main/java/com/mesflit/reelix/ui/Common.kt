@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -240,6 +241,17 @@ fun ReelTile(reel: Reel, onClick: () -> Unit) {
                 )
             }
         }
+        if (reel.photos.size > 1) {
+            Icon(
+                Icons.Filled.Collections, null, tint = Color.White,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+            )
+        } else if (reel.photos.isEmpty() && reel.thumbUrl != null) {
+            Icon(
+                Icons.Filled.PlayArrow, null, tint = Color.White,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp),
+            )
+        }
         Row(
             Modifier
                 .align(Alignment.BottomStart)
@@ -269,17 +281,22 @@ fun copyLink(context: Context, reel: Reel) {
 }
 
 fun downloadReel(context: Context, reel: Reel) {
-    val url = reel.videoUrl ?: return toast(context, context.getString(R.string.no_video))
+    val urls = reel.videoUrl?.let { listOf(it) } ?: reel.photos
+    if (urls.isEmpty()) return toast(context, context.getString(R.string.no_video))
     try {
-        val ext = url.substringAfterLast('.', "mp4").substringBefore('?').take(4).ifBlank { "mp4" }
-        val req = DownloadManager.Request(Uri.parse(url))
-            .setTitle("Reelix · @${reel.author}")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(
-                Environment.DIRECTORY_MOVIES,
-                "Reelix/${reel.author}-${reel.number}-${System.currentTimeMillis() / 1000}.$ext",
-            )
-        context.getSystemService(DownloadManager::class.java).enqueue(req)
+        val dm = context.getSystemService(DownloadManager::class.java)
+        urls.forEachIndexed { i, url ->
+            val ext = url.substringAfterLast('.', "mp4").substringBefore('?').take(4).ifBlank { "mp4" }
+            val dir = if (reel.videoUrl != null) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setTitle("Reelix · @${reel.author}")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(
+                    dir,
+                    "Reelix/${reel.author}-${reel.number}-${i + 1}-${System.currentTimeMillis() / 1000}.$ext",
+                )
+            dm.enqueue(req)
+        }
         toast(context, context.getString(R.string.msg_downloading))
     } catch (e: Exception) {
         toast(context, context.getString(R.string.msg_download_failed))

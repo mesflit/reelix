@@ -23,6 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.OutlinedButton
@@ -81,6 +85,10 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(vm::pick)
     }
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(UploadViewModel.MAX_PHOTOS),
+    ) { uris -> vm.pickPhotos(uris) }
+    val pickPhotos = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     val context = LocalContext.current
     var captureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo()) { ok ->
@@ -137,7 +145,31 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                 contentAlignment = Alignment.Center,
             ) {
                 val uri = s.uri
-                if (uri != null) {
+                if (s.photos.isNotEmpty()) {
+                    // Fotoğraf gönderisi önizlemesi: yana kaydırılabilir, her biri kaldırılabilir
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(s.photos, key = { it.toString() }) { p ->
+                            Box {
+                                coil.compose.AsyncImage(
+                                    model = p,
+                                    contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.fillMaxHeight().aspectRatio(3f / 4f).clip(RoundedCornerShape(14.dp)),
+                                )
+                                if (!uploading) {
+                                    androidx.compose.material3.FilledTonalIconButton(
+                                        onClick = { vm.removePhoto(p) },
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp),
+                                    ) { Icon(Icons.Filled.Close, stringResource(R.string.remove), modifier = Modifier.size(18.dp)) }
+                                }
+                            }
+                        }
+                    }
+                } else if (uri != null) {
                     VideoPreview(uri)
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -151,19 +183,41 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                     enabled = !uploading,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Filled.VideoLibrary, null, modifier = Modifier.size(18.dp))
-                    Text("  " + stringResource(R.string.gallery))
+                    Text(" " + stringResource(R.string.upload_video), maxLines = 1)
                 }
-                OutlinedButton(onClick = ::openCamera, enabled = !uploading, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = pickPhotos,
+                    enabled = !uploading,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Filled.PhotoLibrary, null, modifier = Modifier.size(18.dp))
+                    Text(" " + stringResource(R.string.upload_photos), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = ::openCamera,
+                    enabled = !uploading,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
                     Icon(Icons.Filled.Videocam, null, modifier = Modifier.size(18.dp))
-                    Text("  " + stringResource(R.string.record))
+                    Text(" " + stringResource(R.string.record), maxLines = 1)
                 }
+            }
+            if (s.photos.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.photos_selected, s.photos.size, UploadViewModel.MAX_PHOTOS),
+                    color = Color.Gray,
+                    fontSize = 12.sp,
+                )
             }
             s.info?.let {
                 Text(it, color = Color.Gray, fontSize = 12.sp)
@@ -189,7 +243,11 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
                 Text(
                     when (s.stage) {
                         Stage.PREPARING -> stringResource(R.string.stage_preparing)
-                        Stage.UPLOADING -> stringResource(R.string.stage_uploading, (p / 0.95f * 100).toInt().coerceAtMost(100))
+                        Stage.UPLOADING -> if (s.photos.isNotEmpty()) {
+                            stringResource(R.string.stage_uploading_photos, s.photoIndex, s.photos.size)
+                        } else {
+                            stringResource(R.string.stage_uploading, (p / 0.95f * 100).toInt().coerceAtMost(100))
+                        }
                         Stage.POSTING -> stringResource(R.string.stage_posting)
                         Stage.DONE -> stringResource(R.string.stage_done)
                         null -> ""
@@ -201,7 +259,8 @@ fun UploadScreen(onBack: () -> Unit, onDone: () -> Unit, vm: UploadViewModel = v
 
             Button(
                 onClick = vm::upload,
-                enabled = s.uri != null && !uploading && (s.error as? ApiException)?.res != R.string.err_video_too_big,
+                enabled = (s.uri != null || s.photos.isNotEmpty()) && !uploading &&
+                    (s.error as? ApiException)?.res != R.string.err_video_too_big,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(stringResource(R.string.share_reel), fontWeight = FontWeight.SemiBold) }
 
