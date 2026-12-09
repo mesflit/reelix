@@ -4,6 +4,7 @@
     <string name="activity_commented">yorum yaptı: %1$s</string>
     <string name="activity_liked">reelini beğendi</string>
     <string name="activity_reacted">reeline %1$s tepkisi verdi</string>
+    <string name="all_saved">Tüm kaydedilenler</string>
     <string name="attach_image">Fotoğraf veya GIF ekle</string>
     <string name="back">Geri</string>
     <string name="cancel">İptal</string>
@@ -11,16 +12,21 @@
     <string name="caption_hint">#etiket ve @kullanıcı kullanabilirsin · %1$d/1000</string>
     <string name="clear">Temizle</string>
     <string name="close">Kapat</string>
+    <string name="collection_name">Koleksiyon adı</string>
     <string name="continue_as_guest">Giriş yapmadan devam et</string>
     <string name="copy">Kopyala</string>
     <string name="copy_link">Linki kopyala</string>
+    <string name="create">Oluştur</string>
     <string name="delete">Sil</string>
+    <string name="delete_collection_desc">Reeller Tüm kaydedilenler\'de kalır.</string>
+    <string name="delete_collection_q">Koleksiyon silinsin mi?</string>
     <string name="delete_comment_q">Yorum silinsin mi?</string>
     <string name="delete_post_desc">Video veya fotoğraflar hesabından silinir ve gönderi Reelix\'ten kaldırılır. Bu işlem geri alınamaz.</string>
     <string name="delete_post_q">Gönderi silinsin mi?</string>
     <string name="download_photos">Fotoğrafları indir</string>
     <string name="download_video">Videoyu indir</string>
     <string name="edit_profile">Profili düzenle</string>
+    <string name="empty_collection">Burada henüz bir şey yok</string>
     <string name="empty_comments">Henüz yorum yok. İlk yorumu sen yaz!</string>
     <string name="empty_feed">Henüz reel yok. İlkini sen paylaş!</string>
     <string name="empty_following">Takip ettiğin kişilerin henüz reeli yok.\nKeşfet\'ten yeni hesaplar bul!</string>
@@ -28,7 +34,8 @@
     <string name="empty_inbox">Henüz bildirim yok.\nReellerine gelen beğeni ve yorumlar burada görünür.</string>
     <string name="empty_my_reels">Henüz reel paylaşmadın.</string>
     <string name="empty_reels">Henüz reel yok.</string>
-    <string name="empty_saved">Kaydettiğin reeller burada görünür. Bunları sadece sen görebilirsin.</string>
+    <string name="empty_saved">Kaydettiğin reeller burada görünür.</string>
+    <string name="empty_saved_other">\@%1$s henüz bir şey kaydetmemiş.</string>
     <string name="err_camera">Kamera açılamadı</string>
     <string name="err_category_missing">\"%1$s\" adlı Discussions kategorisi bulunamadı.</string>
     <string name="err_code_expired">Kodun süresi doldu, tekrar dene.</string>
@@ -51,6 +58,7 @@
     <string name="err_public_feed">Herkese açık akış yüklenemedi.</string>
     <string name="err_reel_not_found">Bu reel artık mevcut değil.</string>
     <string name="err_release">Medya release\'i oluşturulamadı</string>
+    <string name="err_saved_sync">Kaydedilenler eşitlenemedi</string>
     <string name="err_session">Oturumun sona erdi. Lütfen tekrar giriş yap.</string>
     <string name="err_ssl">Güvenli bağlantı kurulamadı. Ağını veya telefonun tarih ve saatini kontrol et.</string>
     <string name="err_timeout">Bağlantı zaman aşımına uğradı. Tekrar dene.</string>
@@ -100,6 +108,7 @@
     <string name="nav_inbox">Gelen</string>
     <string name="nav_profile">Profil</string>
     <string name="nav_upload">Oluştur</string>
+    <string name="new_collection">Yeni koleksiyon</string>
     <string name="new_reel">Yeni reel</string>
     <string name="no_results">Sonuç yok</string>
     <string name="no_video">Bu gönderide video bulunamadı</string>
@@ -115,6 +124,7 @@
     <string name="reels">Reeller</string>
     <string name="refresh">Yenile</string>
     <string name="remove">Kaldır</string>
+    <string name="rename">Yeniden adlandır</string>
     <string name="reply">Yanıtla</string>
     <string name="reset">Sıfırla</string>
     <string name="reset_recommendations">Önerileri sıfırla</string>
@@ -122,7 +132,9 @@
     <string name="reset_recommendations_q">Öneriler sıfırlansın mı?</string>
     <string name="retry">Tekrar dene</string>
     <string name="save">Kaydet</string>
+    <string name="save_to">Kaydet</string>
     <string name="saved">Kayıtlı</string>
+    <string name="saved_public_note">Kaydedilenler ve koleksiyonlar herkese açık</string>
     <string name="saved_tab">Kaydedilenler</string>
     <string name="search_hint">Reel, #etiket, @kullanıcı ara</string>
     <string name="send">Gönder</string>

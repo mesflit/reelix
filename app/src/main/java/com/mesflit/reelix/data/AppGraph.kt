@@ -57,7 +57,7 @@ object AppGraph {
             publicFeed = PublicFeed(api.http, BuildConfig.WEB_URL + "feed.json"),
             isGuest = { isGuest() },
         )
-        social = Social(repo, SavedStore(app))
+        social = Social(repo, SavedStore(app, api))
     }
 
     /** Giriş yapılmamış: sadece izleme. */
@@ -66,6 +66,8 @@ object AppGraph {
     fun logout() {
         tokens.set(null)
         social.reset()
+        // Hesaba ait kaydedilenler bulutta duruyor; telefondaki kopya başka hesaba karışmasın
+        social.saved.clearLocal()
     }
 
     fun uploader(context: Context) = MediaUploader(api, context.applicationContext)

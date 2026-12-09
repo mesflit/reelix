@@ -241,6 +241,7 @@ fun ReelPager(
     val current = reels.getOrNull(pager.settledPage)
     pagerRef[0] = current
     var commentsFor by remember { mutableStateOf<Reel?>(null) }
+    var savingFor by remember { mutableStateOf<Reel?>(null) }
     var retryTick by remember { mutableStateOf(0) }
 
     // Silinmiş videoda kısa bir uyarıdan sonra sonrakine geç
@@ -355,7 +356,11 @@ fun ReelPager(
                     doubleTapLike = { if (!reel.liked) ReelOps.toggleLike(reel, onPatch) },
                     comments = { commentsFor = reel },
                     share = share,
-                    save = { social.toggleSave(reel) },
+                    save = {
+                        // Kaydedilmemişse hemen kaydet, sonra koleksiyon seçimi için pencereyi aç
+                        if (!social.saved.isSaved(reel.id)) social.saved.save(reel)
+                        savingFor = reel
+                    },
                     follow = { social.toggleFollow(reel.author) },
                     profile = { nav.profile(it) },
                     tag = { nav.tag(it) },
@@ -369,6 +374,8 @@ fun ReelPager(
         }
         overlay()
     }
+
+    savingFor?.let { reel -> SaveSheet(reel, onDismiss = { savingFor = null }) }
 
     commentsFor?.let { reel ->
         CommentsSheet(

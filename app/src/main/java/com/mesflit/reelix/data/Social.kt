@@ -19,69 +19,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
-/** Kaydedilen reeller (Instagram "Kaydedilenler" gibi, sadece bu cihazda). */
-class SavedStore(context: Context) {
-    private val prefs = context.getSharedPreferences("saved", Context.MODE_PRIVATE)
-    private val _items = MutableStateFlow(load())
-    val items: StateFlow<List<Reel>> = _items
-
-    fun isSaved(id: String) = _items.value.any { it.id == id }
-
-    fun toggle(reel: Reel): Boolean {
-        val saved = isSaved(reel.id)
-        _items.update { list -> if (saved) list.filterNot { it.id == reel.id } else listOf(reel) + list }
-        persist()
-        return !saved
-    }
-
-    fun clear() {
-        _items.value = emptyList()
-        prefs.edit().clear().apply()
-    }
-
-    private fun persist() {
-        val arr = JsonArray(_items.value.map { r ->
-            buildJsonObject {
-                put("id", JsonPrimitive(r.id))
-                put("n", JsonPrimitive(r.number))
-                put("ti", JsonPrimitive(r.title))
-                put("c", JsonPrimitive(r.caption))
-                r.videoUrl?.let { put("v", JsonPrimitive(it)) }
-                r.thumbUrl?.let { put("th", JsonPrimitive(it)) }
-                put("u", JsonPrimitive(r.url))
-                put("a", JsonPrimitive(r.author))
-                r.avatarUrl?.let { put("av", JsonPrimitive(it)) }
-                put("t", JsonPrimitive(r.createdAt))
-                put("lk", JsonPrimitive(r.likes))
-                put("cm", JsonPrimitive(r.comments))
-            }
-        })
-        prefs.edit().putString("data", arr.toString()).apply()
-    }
-
-    private fun load(): List<Reel> = runCatching {
-        val raw = prefs.getString("data", null) ?: return emptyList()
-        (Json.parseToJsonElement(raw) as JsonArray).mapNotNull { el ->
-            val o = el as? JsonObject ?: return@mapNotNull null
-            Reel(
-                id = o.str("id") ?: return@mapNotNull null,
-                number = o.int("n") ?: 0,
-                title = o.str("ti").orEmpty(),
-                caption = o.str("c").orEmpty(),
-                videoUrl = o.str("v"),
-                thumbUrl = o.str("th"),
-                url = o.str("u").orEmpty(),
-                author = o.str("a").orEmpty(),
-                avatarUrl = o.str("av"),
-                createdAt = o.str("t").orEmpty(),
-                likes = o.int("lk") ?: 0,
-                liked = false,
-                comments = o.int("cm") ?: 0,
-            )
-        }
-    }.getOrDefault(emptyList())
-}
-
 /** Oturum genelinde paylaşılan sosyal durum: ben, takip ettiklerim, kaydedilenler. */
 class Social(
     private val repo: ReelRepository,
@@ -121,6 +58,8 @@ class Social(
     }
 
     fun load() {
+        // Giriş yapılmışsa kaydedilenleri buluttaki collections.json ile eşitle
+        if (!AppGraph.isGuest()) scope.launch { runCatching { saved.sync() } }
         if (AppGraph.isGuest()) {
             _followingLoaded.value = true
             return

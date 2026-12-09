@@ -4,6 +4,7 @@
     <string name="activity_commented">hat kommentiert: %1$s</string>
     <string name="activity_liked">gefällt dein Reel</string>
     <string name="activity_reacted">hat mit %1$s auf dein Reel reagiert</string>
+    <string name="all_saved">Alle gespeicherten</string>
     <string name="attach_image">Foto oder GIF hinzufügen</string>
     <string name="back">Zurück</string>
     <string name="cancel">Abbrechen</string>
@@ -11,16 +12,21 @@
     <string name="caption_hint">Nutze #Hashtags und @Erwähnungen · %1$d/1000</string>
     <string name="clear">Löschen</string>
     <string name="close">Schließen</string>
+    <string name="collection_name">Name der Sammlung</string>
     <string name="continue_as_guest">Ohne Anmeldung fortfahren</string>
     <string name="copy">Kopieren</string>
     <string name="copy_link">Link kopieren</string>
+    <string name="create">Erstellen</string>
     <string name="delete">Löschen</string>
+    <string name="delete_collection_desc">Die Reels bleiben unter Alle gespeicherten.</string>
+    <string name="delete_collection_q">Diese Sammlung löschen?</string>
     <string name="delete_comment_q">Diesen Kommentar löschen?</string>
     <string name="delete_post_desc">Video oder Fotos werden aus deinem Konto entfernt und der Beitrag verschwindet aus Reelix. Das kann nicht rückgängig gemacht werden.</string>
     <string name="delete_post_q">Diesen Beitrag löschen?</string>
     <string name="download_photos">Fotos herunterladen</string>
     <string name="download_video">Video herunterladen</string>
     <string name="edit_profile">Profil bearbeiten</string>
+    <string name="empty_collection">Hier ist noch nichts</string>
     <string name="empty_comments">Noch keine Kommentare. Schreib den ersten!</string>
     <string name="empty_feed">Noch keine Reels. Teile das erste!</string>
     <string name="empty_following">Die Leute, denen du folgst, haben noch keine Reels gepostet.\nFinde neue Konten unter Entdecken!</string>
@@ -28,7 +34,8 @@
     <string name="empty_inbox">Noch keine Benachrichtigungen.\nLikes und Kommentare zu deinen Reels erscheinen hier.</string>
     <string name="empty_my_reels">Du hast noch keine Reels geteilt.</string>
     <string name="empty_reels">Noch keine Reels.</string>
-    <string name="empty_saved">Gespeicherte Reels erscheinen hier. Nur du kannst sie sehen.</string>
+    <string name="empty_saved">Gespeicherte Reels erscheinen hier.</string>
+    <string name="empty_saved_other">\@%1$s hat noch nichts gespeichert.</string>
     <string name="err_camera">Kamera konnte nicht geöffnet werden</string>
     <string name="err_category_missing">Die Discussions-Kategorie „%1$s“ wurde nicht gefunden.</string>
     <string name="err_code_expired">Der Code ist abgelaufen. Bitte versuche es erneut.</string>
@@ -51,6 +58,7 @@
     <string name="err_public_feed">Öffentlicher Feed konnte nicht geladen werden.</string>
     <string name="err_reel_not_found">Dieses Reel ist nicht mehr verfügbar.</string>
     <string name="err_release">Medien-Release konnte nicht erstellt werden</string>
+    <string name="err_saved_sync">Gespeicherte Reels konnten nicht synchronisiert werden</string>
     <string name="err_session">Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.</string>
     <string name="err_ssl">Sichere Verbindung fehlgeschlagen. Prüfe dein Netzwerk oder Datum und Uhrzeit des Telefons.</string>
     <string name="err_timeout">Zeitüberschreitung der Verbindung. Bitte erneut versuchen.</string>
@@ -100,6 +108,7 @@
     <string name="nav_inbox">Aktivität</string>
     <string name="nav_profile">Profil</string>
     <string name="nav_upload">Erstellen</string>
+    <string name="new_collection">Neue Sammlung</string>
     <string name="new_reel">Neues Reel</string>
     <string name="no_results">Keine Ergebnisse</string>
     <string name="no_video">In diesem Beitrag wurde kein Video gefunden</string>
@@ -115,6 +124,7 @@
     <string name="reels">Reels</string>
     <string name="refresh">Aktualisieren</string>
     <string name="remove">Entfernen</string>
+    <string name="rename">Umbenennen</string>
     <string name="reply">Antworten</string>
     <string name="reset">Zurücksetzen</string>
     <string name="reset_recommendations">Empfehlungen zurücksetzen</string>
@@ -122,7 +132,9 @@
     <string name="reset_recommendations_q">Empfehlungen zurücksetzen?</string>
     <string name="retry">Erneut versuchen</string>
     <string name="save">Speichern</string>
+    <string name="save_to">Speichern in</string>
     <string name="saved">Gespeichert</string>
+    <string name="saved_public_note">Gespeichertes und Sammlungen sind öffentlich</string>
     <string name="saved_tab">Gespeichert</string>
     <string name="search_hint">Reels, #Tags, @Nutzer suchen</string>
     <string name="send">Senden</string>

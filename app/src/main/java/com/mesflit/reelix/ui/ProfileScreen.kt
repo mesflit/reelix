@@ -72,7 +72,9 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
     val social = AppGraph.social
     val following by social.following.collectAsState()
     val followingLoaded by social.followingLoaded.collectAsState()
-    val saved by social.saved.items.collectAsState()
+    val mySaved by social.saved.data.collectAsState()
+    var otherSaved by remember(login) { mutableStateOf<com.mesflit.reelix.data.SavedData?>(null) }
+    var newCollection by remember { mutableStateOf(false) }
 
     var profile by remember(login) { mutableStateOf<Profile?>(null) }
     var reels by remember(login) { mutableStateOf<List<Reel>?>(null) }
@@ -103,7 +105,12 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
     // Takip durumu: yerel liste anında güncellenir; yüklenmediyse sunucu yanıtı
     val isFollowing = if (followingLoaded) following.any { it.equals(login, true) } else p?.viewerIsFollowing == true
     val followerDelta = if (p != null && followingLoaded && isFollowing != p.viewerIsFollowing) (if (isFollowing) 1 else -1) else 0
-    val shown: List<Reel> = if (tab == 1 && isMe) saved else reels.orEmpty()
+    // Kaydedilenler herkese açık: kendi profilinde telefondaki veri, başkasınınkinde collections.json
+    if (tab == 1 && !isMe && p != null) LaunchedEffect(login) {
+        otherSaved = runCatching { social.saved.loadPublic(login) }.getOrNull() ?: com.mesflit.reelix.data.SavedData()
+    }
+    val savedData = if (isMe) mySaved else otherSaved
+    val shown: List<Reel> = if (tab == 1) emptyList() else reels.orEmpty()
 
     Scaffold(
         topBar = {
@@ -220,7 +227,7 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                         }
                     }
                 }
-                if (isMe) {
+                run {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         PrimaryTabRow(selectedTabIndex = tab) {
                             Tab(
@@ -236,14 +243,40 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                         }
                     }
                 }
-                if (shown.isEmpty() && reels != null) {
+                if (tab == 1) {
+                    val d = savedData
+                    when {
+                        d == null -> item(span = { GridItemSpan(maxLineSpan) }) {
+                            Box(Modifier.fillMaxWidth().padding(40.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                        }
+                        d.isEmpty && d.collections.isEmpty() && !isMe -> item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                stringResource(R.string.empty_saved_other, login),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(40.dp),
+                            )
+                        }
+                        else -> {
+                            if (isMe) item(span = { GridItemSpan(maxLineSpan) }) {
+                                PublicNote(Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                            }
+                            collectionCards(
+                                d, isMe,
+                                onOpen = { id -> nav.push(Route.Collection(login, id)) },
+                                onNew = { newCollection = true },
+                            )
+                        }
+                    }
+                }
+                if (tab == 0 && shown.isEmpty() && reels != null) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(
                             Modifier.fillMaxWidth().padding(40.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
-                                if (tab == 1) Icons.Filled.BookmarkBorder else Icons.Filled.VideoLibrary, null,
+                                Icons.Filled.VideoLibrary, null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(48.dp),
                             )
@@ -251,7 +284,6 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                             Text(
                                 stringResource(
                                     when {
-                                        tab == 1 -> R.string.empty_saved
                                         isMe -> R.string.empty_my_reels
                                         else -> R.string.empty_reels
                                     },
@@ -264,6 +296,12 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                 }
                 reelTiles(shown) { i -> nav.viewer(shown, i) }
             }
+        }
+    }
+    if (newCollection) {
+        NameDialog(stringResource(R.string.new_collection), onDismiss = { newCollection = false }) {
+            social.saved.createCollection(it)
+            newCollection = false
         }
     }
 }

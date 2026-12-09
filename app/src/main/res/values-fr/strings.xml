@@ -4,6 +4,7 @@
     <string name="activity_commented">a commenté : %1$s</string>
     <string name="activity_liked">a aimé votre reel</string>
     <string name="activity_reacted">a réagi %1$s à votre reel</string>
+    <string name="all_saved">Tous les enregistrements</string>
     <string name="attach_image">Ajouter une photo ou un GIF</string>
     <string name="back">Retour</string>
     <string name="cancel">Annuler</string>
@@ -11,16 +12,21 @@
     <string name="caption_hint">Utilisez des #hashtags et des @mentions · %1$d/1000</string>
     <string name="clear">Effacer</string>
     <string name="close">Fermer</string>
+    <string name="collection_name">Nom de la collection</string>
     <string name="continue_as_guest">Continuer sans se connecter</string>
     <string name="copy">Copier</string>
     <string name="copy_link">Copier le lien</string>
+    <string name="create">Créer</string>
     <string name="delete">Supprimer</string>
+    <string name="delete_collection_desc">Les reels restent dans Tous les enregistrements.</string>
+    <string name="delete_collection_q">Supprimer cette collection ?</string>
     <string name="delete_comment_q">Supprimer ce commentaire ?</string>
     <string name="delete_post_desc">La vidéo ou les photos sont retirées de votre compte et la publication disparaît de Reelix. Action irréversible.</string>
     <string name="delete_post_q">Supprimer cette publication ?</string>
     <string name="download_photos">Télécharger les photos</string>
     <string name="download_video">Télécharger la vidéo</string>
     <string name="edit_profile">Modifier le profil</string>
+    <string name="empty_collection">Rien ici pour l’instant</string>
     <string name="empty_comments">Aucun commentaire pour l’instant. Soyez le premier !</string>
     <string name="empty_feed">Aucun reel pour l’instant. Partagez le premier !</string>
     <string name="empty_following">Les personnes que vous suivez n’ont pas encore publié de reels.\nTrouvez de nouveaux comptes dans Explorer !</string>
@@ -28,7 +34,8 @@
     <string name="empty_inbox">Aucune notification pour l’instant.\nLes j’aime et commentaires sur vos reels apparaîtront ici.</string>
     <string name="empty_my_reels">Vous n’avez encore partagé aucun reel.</string>
     <string name="empty_reels">Aucun reel pour l’instant.</string>
-    <string name="empty_saved">Les reels que vous enregistrez apparaissent ici. Vous seul pouvez les voir.</string>
+    <string name="empty_saved">Les reels que vous enregistrez apparaissent ici.</string>
+    <string name="empty_saved_other">\@%1$s n’a encore rien enregistré.</string>
     <string name="err_camera">Impossible d’ouvrir l’appareil photo</string>
     <string name="err_category_missing">La catégorie Discussions « %1$s » est introuvable.</string>
     <string name="err_code_expired">Le code a expiré. Réessayez.</string>
@@ -51,6 +58,7 @@
     <string name="err_public_feed">Impossible de charger le fil public.</string>
     <string name="err_reel_not_found">Ce reel n’est plus disponible.</string>
     <string name="err_release">Impossible de créer la release média</string>
+    <string name="err_saved_sync">Impossible de synchroniser les enregistrements</string>
     <string name="err_session">Votre session a expiré. Reconnectez-vous.</string>
     <string name="err_ssl">La connexion sécurisée a échoué. Vérifiez votre réseau ou la date et l’heure du téléphone.</string>
     <string name="err_timeout">La connexion a expiré. Réessayez.</string>
@@ -100,6 +108,7 @@
     <string name="nav_inbox">Activité</string>
     <string name="nav_profile">Profil</string>
     <string name="nav_upload">Créer</string>
+    <string name="new_collection">Nouvelle collection</string>
     <string name="new_reel">Nouveau reel</string>
     <string name="no_results">Aucun résultat</string>
     <string name="no_video">Aucune vidéo dans cette publication</string>
@@ -115,6 +124,7 @@
     <string name="reels">Reels</string>
     <string name="refresh">Actualiser</string>
     <string name="remove">Retirer</string>
+    <string name="rename">Renommer</string>
     <string name="reply">Répondre</string>
     <string name="reset">Réinitialiser</string>
     <string name="reset_recommendations">Réinitialiser les recommandations</string>
@@ -122,7 +132,9 @@
     <string name="reset_recommendations_q">Réinitialiser les recommandations ?</string>
     <string name="retry">Réessayer</string>
     <string name="save">Enregistrer</string>
+    <string name="save_to">Enregistrer dans</string>
     <string name="saved">Enregistré</string>
+    <string name="saved_public_note">Les enregistrements et collections sont publics</string>
     <string name="saved_tab">Enregistrés</string>
     <string name="search_hint">Rechercher des reels, #tags, @utilisateurs</string>
     <string name="send">Envoyer</string>

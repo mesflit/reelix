@@ -4,6 +4,7 @@
     <string name="activity_commented">berkomentar: %1$s</string>
     <string name="activity_liked">menyukai reel Anda</string>
     <string name="activity_reacted">bereaksi %1$s pada reel Anda</string>
+    <string name="all_saved">Semua tersimpan</string>
     <string name="attach_image">Tambahkan foto atau GIF</string>
     <string name="back">Kembali</string>
     <string name="cancel">Batal</string>
@@ -11,16 +12,21 @@
     <string name="caption_hint">Gunakan #tagar dan @sebutan · %1$d/1000</string>
     <string name="clear">Hapus</string>
     <string name="close">Tutup</string>
+    <string name="collection_name">Nama koleksi</string>
     <string name="continue_as_guest">Lanjut tanpa masuk</string>
     <string name="copy">Salin</string>
     <string name="copy_link">Salin tautan</string>
+    <string name="create">Buat</string>
     <string name="delete">Hapus</string>
+    <string name="delete_collection_desc">Reel tetap ada di Semua tersimpan.</string>
+    <string name="delete_collection_q">Hapus koleksi ini?</string>
     <string name="delete_comment_q">Hapus komentar ini?</string>
     <string name="delete_post_desc">Video atau foto dihapus dari akun Anda dan postingan hilang dari Reelix. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="delete_post_q">Hapus postingan ini?</string>
     <string name="download_photos">Unduh foto</string>
     <string name="download_video">Unduh video</string>
     <string name="edit_profile">Edit profil</string>
+    <string name="empty_collection">Belum ada apa-apa di sini</string>
     <string name="empty_comments">Belum ada komentar. Jadilah yang pertama!</string>
     <string name="empty_feed">Belum ada reel. Bagikan yang pertama!</string>
     <string name="empty_following">Orang yang Anda ikuti belum memposting reel.\nTemukan akun baru di Jelajahi!</string>
@@ -28,7 +34,8 @@
     <string name="empty_inbox">Belum ada notifikasi.\nSuka dan komentar pada reel Anda akan muncul di sini.</string>
     <string name="empty_my_reels">Anda belum membagikan reel.</string>
     <string name="empty_reels">Belum ada reel.</string>
-    <string name="empty_saved">Reel yang Anda simpan muncul di sini. Hanya Anda yang bisa melihatnya.</string>
+    <string name="empty_saved">Reel yang Anda simpan muncul di sini.</string>
+    <string name="empty_saved_other">\@%1$s belum menyimpan apa pun.</string>
     <string name="err_camera">Tidak dapat membuka kamera</string>
     <string name="err_category_missing">Kategori Discussions \"%1$s\" tidak ditemukan.</string>
     <string name="err_code_expired">Kode kedaluwarsa. Coba lagi.</string>
@@ -51,6 +58,7 @@
     <string name="err_public_feed">Tidak dapat memuat feed publik.</string>
     <string name="err_reel_not_found">Reel ini sudah tidak tersedia.</string>
     <string name="err_release">Tidak dapat membuat rilis media</string>
+    <string name="err_saved_sync">Tidak dapat menyinkronkan item tersimpan</string>
     <string name="err_session">Sesi Anda berakhir. Silakan masuk lagi.</string>
     <string name="err_ssl">Koneksi aman gagal. Periksa jaringan atau tanggal dan waktu ponsel.</string>
     <string name="err_timeout">Waktu koneksi habis. Coba lagi.</string>
@@ -100,6 +108,7 @@
     <string name="nav_inbox">Kotak masuk</string>
     <string name="nav_profile">Profil</string>
     <string name="nav_upload">Buat</string>
+    <string name="new_collection">Koleksi baru</string>
     <string name="new_reel">Reel baru</string>
     <string name="no_results">Tidak ada hasil</string>
     <string name="no_video">Tidak ada video di postingan ini</string>
@@ -115,6 +124,7 @@
     <string name="reels">Reel</string>
     <string name="refresh">Muat ulang</string>
     <string name="remove">Hapus</string>
+    <string name="rename">Ganti nama</string>
     <string name="reply">Balas</string>
     <string name="reset">Atur ulang</string>
     <string name="reset_recommendations">Atur ulang rekomendasi</string>
@@ -122,7 +132,9 @@
     <string name="reset_recommendations_q">Atur ulang rekomendasi?</string>
     <string name="retry">Coba lagi</string>
     <string name="save">Simpan</string>
+    <string name="save_to">Simpan ke</string>
     <string name="saved">Tersimpan</string>
+    <string name="saved_public_note">Item tersimpan dan koleksi bersifat publik</string>
     <string name="saved_tab">Tersimpan</string>
     <string name="search_hint">Cari reel, #tagar, @pengguna</string>
     <string name="send">Kirim</string>

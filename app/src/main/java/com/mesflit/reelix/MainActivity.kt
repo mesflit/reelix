@@ -213,6 +213,7 @@ private fun Root() {
             is Route.Search -> ExploreScreen(initialQuery = route.query, onBack = nav::pop)
             is Route.Viewer -> ViewerScreen(route, onBack = nav::pop)
             is Route.Settings -> SettingsScreen(onBack = nav::pop)
+            is Route.Collection -> com.mesflit.reelix.ui.CollectionScreen(route.login, route.collectionId, onBack = nav::pop)
             is Route.Follows -> com.mesflit.reelix.ui.FollowsScreen(route.login, route.followers, onBack = nav::pop)
             null -> Scaffold(
                 contentWindowInsets = WindowInsets(0),

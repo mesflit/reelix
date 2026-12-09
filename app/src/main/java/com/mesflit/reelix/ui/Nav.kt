@@ -14,6 +14,8 @@ sealed interface Route {
     data object Login : Route
     data class Search(val query: String) : Route
     data class Follows(val login: String, val followers: Boolean) : Route
+    /** collectionId null: tüm kaydedilenler */
+    data class Collection(val login: String, val collectionId: String?) : Route
 }
 
 class Navigator {

@@ -4,6 +4,7 @@
     <string name="activity_commented">прокомментировал(а): %1$s</string>
     <string name="activity_liked">оценил(а) ваш рилс</string>
     <string name="activity_reacted">отреагировал(а) %1$s на ваш рилс</string>
+    <string name="all_saved">Всё сохранённое</string>
     <string name="attach_image">Добавить фото или GIF</string>
     <string name="back">Назад</string>
     <string name="cancel">Отмена</string>
@@ -11,16 +12,21 @@
     <string name="caption_hint">Используйте #хэштеги и @упоминания · %1$d/1000</string>
     <string name="clear">Очистить</string>
     <string name="close">Закрыть</string>
+    <string name="collection_name">Название подборки</string>
     <string name="continue_as_guest">Продолжить без входа</string>
     <string name="copy">Копировать</string>
     <string name="copy_link">Копировать ссылку</string>
+    <string name="create">Создать</string>
     <string name="delete">Удалить</string>
+    <string name="delete_collection_desc">Рилсы останутся во «Всё сохранённое».</string>
+    <string name="delete_collection_q">Удалить подборку?</string>
     <string name="delete_comment_q">Удалить комментарий?</string>
     <string name="delete_post_desc">Видео или фото будут удалены из вашего аккаунта, а публикация исчезнет из Reelix. Это действие нельзя отменить.</string>
     <string name="delete_post_q">Удалить публикацию?</string>
     <string name="download_photos">Скачать фото</string>
     <string name="download_video">Скачать видео</string>
     <string name="edit_profile">Редактировать профиль</string>
+    <string name="empty_collection">Здесь пока пусто</string>
     <string name="empty_comments">Комментариев пока нет. Будьте первым!</string>
     <string name="empty_feed">Рилсов пока нет. Поделитесь первым!</string>
     <string name="empty_following">Люди, на которых вы подписаны, ещё не публиковали рилсы.\nНайдите новые аккаунты в разделе «Интересное»!</string>
@@ -28,7 +34,8 @@
     <string name="empty_inbox">Уведомлений пока нет.\nЗдесь появятся лайки и комментарии к вашим рилсам.</string>
     <string name="empty_my_reels">Вы ещё не делились рилсами.</string>
     <string name="empty_reels">Рилсов пока нет.</string>
-    <string name="empty_saved">Здесь появятся сохранённые рилсы. Их видите только вы.</string>
+    <string name="empty_saved">Здесь появятся сохранённые рилсы.</string>
+    <string name="empty_saved_other">\@%1$s пока ничего не сохранил(а).</string>
     <string name="err_camera">Не удалось открыть камеру</string>
     <string name="err_category_missing">Категория Discussions «%1$s» не найдена.</string>
     <string name="err_code_expired">Срок действия кода истёк. Попробуйте ещё раз.</string>
@@ -51,6 +58,7 @@
     <string name="err_public_feed">Не удалось загрузить общую ленту.</string>
     <string name="err_reel_not_found">Этот рилс больше недоступен.</string>
     <string name="err_release">Не удалось создать релиз с медиа</string>
+    <string name="err_saved_sync">Не удалось синхронизировать сохранённое</string>
     <string name="err_session">Сеанс истёк. Войдите снова.</string>
     <string name="err_ssl">Не удалось установить защищённое соединение. Проверьте сеть или дату и время на телефоне.</string>
     <string name="err_timeout">Время ожидания истекло. Попробуйте ещё раз.</string>
@@ -100,6 +108,7 @@
     <string name="nav_inbox">Входящие</string>
     <string name="nav_profile">Профиль</string>
     <string name="nav_upload">Создать</string>
+    <string name="new_collection">Новая подборка</string>
     <string name="new_reel">Новый рилс</string>
     <string name="no_results">Ничего не найдено</string>
     <string name="no_video">В этой публикации нет видео</string>
@@ -115,6 +124,7 @@
     <string name="reels">Рилсы</string>
     <string name="refresh">Обновить</string>
     <string name="remove">Удалить</string>
+    <string name="rename">Переименовать</string>
     <string name="reply">Ответить</string>
     <string name="reset">Сбросить</string>
     <string name="reset_recommendations">Сбросить рекомендации</string>
@@ -122,7 +132,9 @@
     <string name="reset_recommendations_q">Сбросить рекомендации?</string>
     <string name="retry">Повторить</string>
     <string name="save">Сохранить</string>
+    <string name="save_to">Сохранить в</string>
     <string name="saved">Сохранено</string>
+    <string name="saved_public_note">Сохранённое и подборки видны всем</string>
     <string name="saved_tab">Сохранённое</string>
     <string name="search_hint">Поиск рилсов, #тегов, @пользователей</string>
     <string name="send">Отправить</string>

@@ -178,7 +178,7 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         }
     }
 
-    private suspend fun ensureRepo(login: String) {
+    suspend fun ensureRepo(login: String) {
         val res = api.rest("GET", "/repos/$login/$MEDIA_REPO")
         if (res.ok) return
         if (res.code != 404) api.throwIfFailed(res, R.string.err_media_repo)
