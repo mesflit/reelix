@@ -29,6 +29,15 @@ class SettingsStore(context: Context) {
     private val _dataSaver = MutableStateFlow(prefs.getBoolean("data_saver", false))
     val dataSaver: StateFlow<Boolean> = _dataSaver
 
+    /** Videoyu ekranı dolduracak şekilde büyüt (kenarları kırpabilir). Varsayılan: kırpmadan sığdır. */
+    private val _fillVideos = MutableStateFlow(prefs.getBoolean("fill_videos", false))
+    val fillVideos: StateFlow<Boolean> = _fillVideos
+
+    fun setFillVideos(on: Boolean) {
+        prefs.edit().putBoolean("fill_videos", on).apply()
+        _fillVideos.value = on
+    }
+
     fun setDataSaver(on: Boolean) {
         prefs.edit().putBoolean("data_saver", on).apply()
         _dataSaver.value = on

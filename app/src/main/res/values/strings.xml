@@ -127,6 +127,8 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_desc">Use colors from your wallpaper</string>
     <string name="settings_feed">Feed</string>
+    <string name="settings_fill_video">Fill the screen</string>
+    <string name="settings_fill_video_desc">Crop the edges of videos so they fill the screen. When off, every video is shown in full.</string>
     <string name="settings_language">Language</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_theme">Theme</string>

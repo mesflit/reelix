@@ -126,6 +126,8 @@
     <string name="settings_dynamic_color">Dinamik renk</string>
     <string name="settings_dynamic_color_desc">Duvar kağıdındaki renkleri kullan</string>
     <string name="settings_feed">Akış</string>
+    <string name="settings_fill_video">Ekranı doldur</string>
+    <string name="settings_fill_video_desc">Videoların kenarlarını kırparak ekranı doldurur. Kapalıyken her video kırpılmadan tamamen gösterilir.</string>
     <string name="settings_language">Dil</string>
     <string name="settings_source_code">Kaynak kod</string>
     <string name="settings_theme">Tema</string>

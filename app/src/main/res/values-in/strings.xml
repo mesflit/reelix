@@ -126,6 +126,8 @@
     <string name="settings_dynamic_color">Warna dinamis</string>
     <string name="settings_dynamic_color_desc">Gunakan warna dari wallpaper Anda</string>
     <string name="settings_feed">Feed</string>
+    <string name="settings_fill_video">Penuhi layar</string>
+    <string name="settings_fill_video_desc">Pangkas tepi video agar memenuhi layar. Jika nonaktif, setiap video ditampilkan utuh.</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_source_code">Kode sumber</string>
     <string name="settings_theme">Tema</string>

@@ -286,10 +286,12 @@ fun ReelPager(
 
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
         val screenAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 9f / 16f
-        // Ekrana yakın oranlı videolar (≤%20 kırpma) doldurur, diğerleri kırpılmadan sığar
-        val fill = videoAspect?.let { va ->
+        // Varsayılan: video kırpılmadan sığar. "Ekranı doldur" açıksa, ekrana yakın
+        // oranlı videolar (≤%20 kırpma) kenarlardan kırpılarak ekranı doldurur.
+        val fillSetting by AppGraph.settings.fillVideos.collectAsState()
+        val fill = fillSetting && videoAspect?.let { va ->
             1f - minOf(va, screenAspect) / maxOf(va, screenAspect) <= 0.20f
-        } ?: false
+        } == true
 
         VerticalPager(
             state = pager,

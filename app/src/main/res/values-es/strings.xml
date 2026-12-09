@@ -126,6 +126,8 @@
     <string name="settings_dynamic_color">Color dinámico</string>
     <string name="settings_dynamic_color_desc">Usar los colores de tu fondo de pantalla</string>
     <string name="settings_feed">Feed</string>
+    <string name="settings_fill_video">Llenar la pantalla</string>
+    <string name="settings_fill_video_desc">Recorta los bordes de los videos para llenar la pantalla. Si está desactivado, cada video se muestra completo.</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_source_code">Código fuente</string>
     <string name="settings_theme">Tema</string>

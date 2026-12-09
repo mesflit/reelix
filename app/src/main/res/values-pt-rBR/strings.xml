@@ -126,6 +126,8 @@
     <string name="settings_dynamic_color">Cor dinâmica</string>
     <string name="settings_dynamic_color_desc">Usar as cores do seu papel de parede</string>
     <string name="settings_feed">Feed</string>
+    <string name="settings_fill_video">Preencher a tela</string>
+    <string name="settings_fill_video_desc">Corta as bordas dos vídeos para preencher a tela. Desativado, cada vídeo aparece inteiro.</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_source_code">Código-fonte</string>
     <string name="settings_theme">Tema</string>

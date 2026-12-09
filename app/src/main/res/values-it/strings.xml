@@ -126,6 +126,8 @@
     <string name="settings_dynamic_color">Colori dinamici</string>
     <string name="settings_dynamic_color_desc">Usa i colori del tuo sfondo</string>
     <string name="settings_feed">Feed</string>
+    <string name="settings_fill_video">Riempi lo schermo</string>
+    <string name="settings_fill_video_desc">Ritaglia i bordi dei video per riempire lo schermo. Se disattivato, ogni video viene mostrato per intero.</string>
     <string name="settings_language">Lingua</string>
     <string name="settings_source_code">Codice sorgente</string>
     <string name="settings_theme">Tema</string>

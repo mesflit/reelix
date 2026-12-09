@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DataSaverOn
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Storage
 import android.text.format.Formatter
 import kotlinx.coroutines.launch
@@ -67,6 +68,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val theme by settings.theme.collectAsState()
     val dynamic by settings.dynamicColor.collectAsState()
     val dataSaver by settings.dataSaver.collectAsState()
+    val fillVideos by settings.fillVideos.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cacheBytes by remember { mutableStateOf(0L) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -118,6 +120,13 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionHeader(stringResource(R.string.settings_feed))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_fill_video)) },
+                supportingContent = { Text(stringResource(R.string.settings_fill_video_desc)) },
+                leadingContent = { Icon(Icons.Filled.Fullscreen, null) },
+                trailingContent = { Switch(checked = fillVideos, onCheckedChange = settings::setFillVideos) },
+                modifier = Modifier.clickable { settings.setFillVideos(!fillVideos) },
+            )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_data_saver)) },
                 supportingContent = { Text(stringResource(R.string.settings_data_saver_desc)) },

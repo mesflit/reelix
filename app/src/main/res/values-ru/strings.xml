@@ -126,6 +126,8 @@
     <string name="settings_dynamic_color">Динамические цвета</string>
     <string name="settings_dynamic_color_desc">Использовать цвета обоев</string>
     <string name="settings_feed">Лента</string>
+    <string name="settings_fill_video">Заполнять экран</string>
+    <string name="settings_fill_video_desc">Обрезать края видео, чтобы они заполняли экран. Если выключено, видео показывается целиком.</string>
     <string name="settings_language">Язык</string>
     <string name="settings_source_code">Исходный код</string>
     <string name="settings_theme">Тема</string>
