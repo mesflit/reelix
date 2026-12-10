@@ -50,6 +50,11 @@ class Social(
     private val _loginRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val loginRequests: SharedFlow<Unit> = _loginRequests
 
+    /** Giriş ekranını açar (oturum iptal edildiğinde). */
+    fun requestLogin() {
+        _loginRequests.tryEmit(Unit)
+    }
+
     /** Misafirse giriş ekranını ister ve true döner. */
     fun needsLogin(): Boolean {
         if (!AppGraph.isGuest()) return false

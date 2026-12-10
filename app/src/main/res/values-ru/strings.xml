@@ -68,6 +68,7 @@
     <string name="err_report_failed">Не удалось отправить жалобу</string>
     <string name="err_saved_sync">Не удалось синхронизировать сохранённое</string>
     <string name="err_session">Сеанс истёк. Войдите снова.</string>
+    <string name="err_session_revoked">GitHub отозвал этот вход. Войдите снова — сохранённое и история останутся.</string>
     <string name="err_ssl">Не удалось установить защищённое соединение. Проверьте сеть или дату и время на телефоне.</string>
     <string name="err_timeout">Время ожидания истекло. Попробуйте ещё раз.</string>
     <string name="err_token_invalid">Не удалось проверить токен</string>
@@ -88,6 +89,7 @@
     <string name="inbox">Уведомления</string>
     <string name="inbox_guest">Войдите, чтобы видеть лайки и комментарии к вашим рилсам.</string>
     <string name="language_system">Как в системе</string>
+    <string name="last_signout">Последний автоматический выход</string>
     <string name="less">свернуть</string>
     <string name="like">Нравится</string>
     <string name="login_enter_code">Введите этот код на GitHub</string>

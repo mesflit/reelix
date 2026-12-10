@@ -79,11 +79,11 @@ fun JsonArray?.objects(): List<JsonObject> = this.orEmpty().mapNotNull { it as? 
 /** GitHub REST + GraphQL istemcisi. */
 class GitHubApi(
     private val token: () -> String?,
-    /** Kayıtlı anahtar GitHub tarafından reddedildi (401): oturum kapatılır. */
-    private val onUnauthorized: () -> Unit = {},
+    /** Kayıtlı anahtar GitHub tarafından reddedildi (401). Parametre: reddedilen istek. */
+    private val onUnauthorized: (String) -> Unit = {},
 ) {
-    private fun check401(code: Int, tokenOverride: String? = null) {
-        if (code == 401 && tokenOverride == null && token() != null) onUnauthorized()
+    private fun check401(code: Int, tokenOverride: String? = null, what: String = "") {
+        if (code == 401 && tokenOverride == null && token() != null) onUnauthorized(what)
     }
 
 
@@ -137,7 +137,7 @@ class GitHubApi(
                 .build()
             http.newCall(req).execute().use { r ->
                 val el = parse(r.body?.string().orEmpty())
-                check401(r.code)
+                check401(r.code, what = "graphql")
                 if (!r.isSuccessful) throw httpError(r.code, el)
                 val obj = el as? JsonObject ?: throw appError(r.code, R.string.err_empty_response)
                 val errors = obj.arr("errors").objects()
@@ -147,6 +147,23 @@ class GitHubApi(
                 obj.obj("data") ?: throw appError(200, R.string.err_empty_response)
             }
         }
+
+    /**
+     * Anahtar gerçekten geçersiz mi? Tek bir 401 geçici olabilir; /user'a iki kez sorulur.
+     * true: geçersiz (iptal edilmiş), false: çalışıyor, null: ağ yok / karar verilemedi.
+     */
+    suspend fun tokenRevoked(): Boolean? = withContext(Dispatchers.IO) {
+        repeat(2) { attempt ->
+            val code = runCatching {
+                http.newCall(Request.Builder().url("https://api.github.com/user").get().common().build())
+                    .execute().use { it.code }
+            }.getOrNull() ?: return@withContext null
+            if (code in 200..299) return@withContext false
+            if (code != 401) return@withContext null
+            if (attempt == 0) kotlinx.coroutines.delay(2_000)
+        }
+        true
+    }
 
     suspend fun rest(
         method: String,
@@ -159,7 +176,7 @@ class GitHubApi(
             ?: if (method == "GET" || method == "DELETE") null else "".toRequestBody(jsonType)
         val req = Request.Builder().url(url).method(method, reqBody).common(tokenOverride).build()
         http.newCall(req).execute().use { r ->
-            check401(r.code, tokenOverride)
+            check401(r.code, tokenOverride, "$method ${path.substringBefore('?')}")
             RestResult(r.code, parse(r.body?.string().orEmpty()))
         }
     }
@@ -169,7 +186,7 @@ class GitHubApi(
         val req = Request.Builder().url(url).post(body).common().build()
         http.newCall(req).execute().use { r ->
             val el = parse(r.body?.string().orEmpty())
-            check401(r.code)
+            check401(r.code, what = "upload")
             if (!r.isSuccessful) throw httpError(r.code, el)
             el?.jsonObject ?: throw appError(r.code, R.string.err_empty_response)
         }

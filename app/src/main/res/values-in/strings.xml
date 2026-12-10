@@ -68,6 +68,7 @@
     <string name="err_report_failed">Laporan tidak dapat dikirim</string>
     <string name="err_saved_sync">Tidak dapat menyinkronkan item tersimpan</string>
     <string name="err_session">Sesi Anda berakhir. Silakan masuk lagi.</string>
+    <string name="err_session_revoked">GitHub mencabut sesi ini. Masuk lagi; simpanan dan riwayatmu tetap ada.</string>
     <string name="err_ssl">Koneksi aman gagal. Periksa jaringan atau tanggal dan waktu ponsel.</string>
     <string name="err_timeout">Waktu koneksi habis. Coba lagi.</string>
     <string name="err_token_invalid">Tidak dapat memverifikasi token</string>
@@ -88,6 +89,7 @@
     <string name="inbox">Kotak masuk</string>
     <string name="inbox_guest">Masuk untuk melihat suka dan komentar pada reel Anda.</string>
     <string name="language_system">Default sistem</string>
+    <string name="last_signout">Keluar otomatis terakhir</string>
     <string name="less">lebih sedikit</string>
     <string name="like">Suka</string>
     <string name="login_enter_code">Masukkan kode ini di GitHub</string>

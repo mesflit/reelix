@@ -1,5 +1,7 @@
 package com.mesflit.reelix.ui
 
+import com.mesflit.reelix.data.str
+
 import com.mesflit.reelix.data.VideoEditor
 
 import android.app.Application
@@ -51,6 +53,7 @@ class LoginViewModel : ViewModel() {
                 _state.value = LoginState(code.userCode, code.verificationUri, busy = true)
                 onCode(code.verificationUri)
                 val token = DeviceFlow.poll(http, BuildConfig.OAUTH_CLIENT_ID, code)
+                AppGraph.api.rest("GET", "/user", tokenOverride = token).obj?.str("login")?.let(AppGraph::onSignedIn)
                 AppGraph.tokens.set(token)
             } catch (e: CancellationException) {
                 throw e
@@ -69,6 +72,7 @@ class LoginViewModel : ViewModel() {
             try {
                 val res = AppGraph.api.rest("GET", "/user", tokenOverride = t)
                 AppGraph.api.throwIfFailed(res, R.string.err_token_invalid)
+                res.obj?.str("login")?.let(AppGraph::onSignedIn)
                 AppGraph.tokens.set(t)
             } catch (e: CancellationException) {
                 throw e

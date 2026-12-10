@@ -178,6 +178,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                 supportingContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
                 leadingContent = { Icon(Icons.Filled.Info, null) },
             )
+            // Oturum GitHub tarafından iptal edildiyse ne zaman ve hangi istekte (hata bildirmek için)
+            AppGraph.tokens.lastSignOut?.let { reason ->
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.last_signout)) },
+                    supportingContent = { Text(reason) },
+                    leadingContent = { Icon(Icons.Filled.Info, null) },
+                )
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_source_code)) },
                 supportingContent = { Text("github.com/mesflit/reelix") },

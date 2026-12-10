@@ -68,6 +68,7 @@
     <string name="err_report_failed">Não foi possível enviar a denúncia</string>
     <string name="err_saved_sync">Não foi possível sincronizar os salvos</string>
     <string name="err_session">Sua sessão expirou. Entre novamente.</string>
+    <string name="err_session_revoked">O GitHub revogou esta sessão. Entre novamente; seus salvos e histórico foram mantidos.</string>
     <string name="err_ssl">Falha na conexão segura. Verifique sua rede ou a data e hora do celular.</string>
     <string name="err_timeout">A conexão expirou. Tente novamente.</string>
     <string name="err_token_invalid">Não foi possível verificar o token</string>
@@ -88,6 +89,7 @@
     <string name="inbox">Caixa de entrada</string>
     <string name="inbox_guest">Entre para ver curtidas e comentários nos seus reels.</string>
     <string name="language_system">Padrão do sistema</string>
+    <string name="last_signout">Última saída automática</string>
     <string name="less">menos</string>
     <string name="like">Curtir</string>
     <string name="login_enter_code">Digite este código no GitHub</string>

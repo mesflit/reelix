@@ -69,6 +69,7 @@
     <string name="err_report_failed">Couldn\'t send the report</string>
     <string name="err_saved_sync">Couldn\'t sync saved reels</string>
     <string name="err_session">Your session has expired. Please sign in again.</string>
+    <string name="err_session_revoked">GitHub revoked this sign-in. Sign in again; your saved reels and history are kept.</string>
     <string name="err_ssl">Secure connection failed. Check your network or the date and time on your phone.</string>
     <string name="err_timeout">The connection timed out. Please try again.</string>
     <string name="err_token_invalid">Couldn\'t verify the token</string>
@@ -89,6 +90,7 @@
     <string name="inbox">Inbox</string>
     <string name="inbox_guest">Sign in to see likes and comments on your reels.</string>
     <string name="language_system">System default</string>
+    <string name="last_signout">Last automatic sign-out</string>
     <string name="less">less</string>
     <string name="like">Like</string>
     <string name="login_enter_code">Enter this code on GitHub</string>

@@ -68,6 +68,7 @@
     <string name="err_report_failed">No se pudo enviar la denuncia</string>
     <string name="err_saved_sync">No se pudieron sincronizar los guardados</string>
     <string name="err_session">Tu sesión caducó. Inicia sesión de nuevo.</string>
+    <string name="err_session_revoked">GitHub revocó esta sesión. Vuelve a iniciar sesión; tus guardados e historial se conservan.</string>
     <string name="err_ssl">Falló la conexión segura. Revisa tu red o la fecha y hora del teléfono.</string>
     <string name="err_timeout">Se agotó el tiempo de conexión. Inténtalo de nuevo.</string>
     <string name="err_token_invalid">No se pudo verificar el token</string>
@@ -88,6 +89,7 @@
     <string name="inbox">Bandeja de entrada</string>
     <string name="inbox_guest">Inicia sesión para ver los me gusta y comentarios de tus reels.</string>
     <string name="language_system">Predeterminado del sistema</string>
+    <string name="last_signout">Último cierre de sesión automático</string>
     <string name="less">menos</string>
     <string name="like">Me gusta</string>
     <string name="login_enter_code">Introduce este código en GitHub</string>

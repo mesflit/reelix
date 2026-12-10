@@ -68,6 +68,7 @@
     <string name="err_report_failed">Meldung konnte nicht gesendet werden</string>
     <string name="err_saved_sync">Gespeicherte Reels konnten nicht synchronisiert werden</string>
     <string name="err_session">Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.</string>
+    <string name="err_session_revoked">GitHub hat diese Anmeldung widerrufen. Melde dich erneut an; Gespeichertes und Verlauf bleiben erhalten.</string>
     <string name="err_ssl">Sichere Verbindung fehlgeschlagen. Prüfe dein Netzwerk oder Datum und Uhrzeit des Telefons.</string>
     <string name="err_timeout">Zeitüberschreitung der Verbindung. Bitte erneut versuchen.</string>
     <string name="err_token_invalid">Token konnte nicht überprüft werden</string>
@@ -88,6 +89,7 @@
     <string name="inbox">Posteingang</string>
     <string name="inbox_guest">Melde dich an, um Likes und Kommentare zu deinen Reels zu sehen.</string>
     <string name="language_system">Systemstandard</string>
+    <string name="last_signout">Letzte automatische Abmeldung</string>
     <string name="less">weniger</string>
     <string name="like">Gefällt mir</string>
     <string name="login_enter_code">Gib diesen Code auf GitHub ein</string>

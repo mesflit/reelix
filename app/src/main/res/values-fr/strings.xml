@@ -68,6 +68,7 @@
     <string name="err_report_failed">Impossible d\'envoyer le signalement</string>
     <string name="err_saved_sync">Impossible de synchroniser les enregistrements</string>
     <string name="err_session">Votre session a expiré. Reconnectez-vous.</string>
+    <string name="err_session_revoked">GitHub a révoqué cette connexion. Reconnectez-vous ; vos enregistrements et votre historique sont conservés.</string>
     <string name="err_ssl">La connexion sécurisée a échoué. Vérifiez votre réseau ou la date et l’heure du téléphone.</string>
     <string name="err_timeout">La connexion a expiré. Réessayez.</string>
     <string name="err_token_invalid">Impossible de vérifier le jeton</string>
@@ -88,6 +89,7 @@
     <string name="inbox">Boîte de réception</string>
     <string name="inbox_guest">Connectez-vous pour voir les j’aime et commentaires sur vos reels.</string>
     <string name="language_system">Langue du système</string>
+    <string name="last_signout">Dernière déconnexion automatique</string>
     <string name="less">moins</string>
     <string name="like">J’aime</string>
     <string name="login_enter_code">Saisissez ce code sur GitHub</string>
