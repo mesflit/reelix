@@ -233,9 +233,20 @@ fun ReelPager(
                 if (gone) AppGraph.interactions.markDead(reel.id)
                 failure = reel.id to gone
             }
+
+            // Ekran sadece video oynarken (veya oynamak üzere yüklenirken) açık kalır;
+            // duraklatınca, bitince, hata olunca normal kapanma süresine döner.
+            override fun onEvents(p: Player, events: Player.Events) {
+                val awake = p.playWhenReady &&
+                    (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
+                ScreenAwake.set(context, player, awake)
+            }
         }
         player.addListener(l)
-        onDispose { player.removeListener(l) }
+        onDispose {
+            player.removeListener(l)
+            ScreenAwake.set(context, player, false)
+        }
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -896,3 +907,25 @@ private fun PhotoCarousel(photos: List<String>, onDoubleTap: () -> Unit) {
 
 private fun speedLabel(sp: Float): String =
     (if (sp % 1f == 0f) sp.toInt().toString() else sp.toString().trimEnd('0')) + "×"
+
+/**
+ * Oynayan oynatıcılar varken ekranın kapanmasını engeller. Birden fazla akış ekranı (ör. ana akış
+ * ve açılan izleyici) aynı anda var olabildiği için oynatıcı başına sayılır.
+ */
+private object ScreenAwake {
+    private val holders = HashSet<Any>()
+
+    fun set(context: android.content.Context, key: Any, on: Boolean) {
+        val changed = if (on) holders.add(key) else holders.remove(key)
+        if (!changed) return
+        val window = context.findActivity()?.window ?: return
+        if (holders.isEmpty()) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+        is android.app.Activity -> this
+        is android.content.ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+}
