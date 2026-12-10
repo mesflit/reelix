@@ -18,9 +18,10 @@ android {
         applicationId = "com.mesflit.reelix"
         minSdk = 26
         targetSdk = 35
-        // CI'da her derleme numarası artar; etiketten (v1.2.3) sürüm adı alınır
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 1
-        versionName = cfg("VERSION_NAME", rootProject.file("version.txt").readText().trim())
+        // Sürüm: tools/bump_version.sh ile değiştirin (version.txt ile birlikte günceller).
+        // versionCode = ana*10000 + ara*100 + yama. F-Droid bu iki satırı doğrudan okur.
+        versionCode = 20100
+        versionName = "2.1.0"
         // Sadece desteklenen dillerin kaynakları pakete girsin
         resourceConfigurations += listOf("en", "tr", "es", "pt-rBR", "fr", "de", "it", "ru", "in")
 
@@ -37,8 +38,15 @@ android {
         buildConfigField("String", "FEED_CATEGORY", "\"${cfg("REELS_FEED_CATEGORY", "Reels")}\"")
     }
 
+    // version.txt (yayın tetikleyicisi) ile versionName aynı olmalı
+    val versionFile = rootProject.file("version.txt").readText().trim()
+    require(defaultConfig.versionName == versionFile) {
+        "version.txt ($versionFile) ile versionName (${defaultConfig.versionName}) farklı: tools/bump_version.sh kullanın"
+    }
+
     // Release imzası: ortam değişkenlerinden (GitHub secrets) okunur.
-    // Anahtar yoksa release, debug anahtarıyla imzalanır (sadece yerel deneme için).
+    // Anahtar yoksa release imzasız derlenir (F-Droid kendi anahtarıyla imzalar).
+    // Yerelde denemek için: ./gradlew assembleRelease -PdebugSignRelease=true
     val keystorePath = cfg("RELEASE_KEYSTORE", "")
     val hasReleaseKey = keystorePath.isNotBlank() && file(keystorePath).exists()
     signingConfigs {
@@ -60,8 +68,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: if (cfg("debugSignRelease", "false") == "true") signingConfigs.getByName("debug") else null
         }
+    }
+    // Google'ın şifreli bağımlılık bilgisi APK'ya eklenmesin (F-Droid bunu istemiyor)
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     androidResources {
         // Android 13+ "Uygulama dili" ayarında diller listelensin

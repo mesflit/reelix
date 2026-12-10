@@ -1,0 +1,6 @@
+• Ready for F-Droid: reproducible version numbers, store listing
+• Posts are stored in each user's own GitHub repository
+• Sharded public feed, faster startup, live view counts
+• Report posts and hide accounts
+• Trim and compress videos before upload (24–60 FPS kept, higher capped at 60)
+• Sign-in is no longer dropped by a single failed request

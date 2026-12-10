@@ -1,0 +1,30 @@
+# fdroiddata için uygulama tanımı: https://gitlab.com/fdroid/fdroiddata → metadata/com.mesflit.reelix.yml
+AntiFeatures:
+  NonFreeNet:
+    en-US: Posts, media and accounts are stored on GitHub, a proprietary service.
+Categories:
+  - Multimedia
+  - Internet
+License: GPL-3.0-only
+AuthorName: mesflit
+SourceCode: https://github.com/mesflit/reelix
+IssueTracker: https://github.com/mesflit/reelix/issues
+Changelog: https://github.com/mesflit/reelix/releases
+
+AutoName: Reelix
+
+RepoType: git
+Repo: https://github.com/mesflit/reelix.git
+
+Builds:
+  - versionName: 2.1.0
+    versionCode: 20100
+    commit: v2.1.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 2.1.0
+CurrentVersionCode: 20100

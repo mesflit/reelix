@@ -1,0 +1,29 @@
+<p>Reelix, kendine ait bir sunucusu olmayan TikTok/Reels tarzı bir kısa video uygulaması. Arka planda tamamen GitHub var: her gönderi, paylaşanın kendi hesabındaki herkese açık bir depoda bir GitHub Discussion; videolar ve fotoğraflar aynı deponun yayın dosyaları; beğeniler tepki, yorumlar Discussion yorumu.</p>
+
+<p><b>Özellikler</b></p>
+<ul>
+<li>Senin İçin, Takip ve En Yeni sekmeli dikey akış</li>
+<li>Video ve fotoğraf gönderileri (10 fotoğrafa kadar); yüklemeden önce cihazda kırpma ve 720p sıkıştırma</li>
+<li>Beğeni, fotoğraflı ve GIF'li yorumlar, yorumlara yanıt</li>
+<li>Takip, profiller, keşfet, etiketler, gelen kutusu</li>
+<li>Kaydedilenler ve herkese açık koleksiyonlar, profile 3 reel sabitleme</li>
+<li>İzleme geçmişi, oynatma hızı (basılı tutunca 2×), veri tasarrufu, video önbelleği</li>
+<li>Gönderi şikâyet etme ve hesap gizleme</li>
+<li>Dinamik renkli Material 3, açık ve koyu tema, 9 dil</li>
+<li>Hesapsız izlenebilir; paylaşmak, beğenmek ve yorum yapmak için GitHub ile giriş yeterli</li>
+</ul>
+
+<p><b>Gizlilik</b></p>
+<ul>
+<li>Reklam, analitik ve takip yok</li>
+<li>Öneriler telefonunda hesaplanır; izleme geçmişin cihazdan çıkmaz</li>
+</ul>
+
+<p><b>Bilinmesi gerekenler</b></p>
+<ul>
+<li>Paylaştığın her şey herkese açıktır: GitHub hesabındaki herkese açık bir depoda durur</li>
+<li>Paylaşmak için GitHub hesabı gerekir. Giriş GitHub'ın cihaz akışıyla yapılır, uygulamaya şifre girilmez</li>
+<li>Uygulama, kapalı kaynak bir ağ hizmeti olan GitHub'a bağlıdır</li>
+</ul>
+
+<p>Kurmadan izlemek için web sürümü: https://mesflit.github.io/reelix-feed/</p>

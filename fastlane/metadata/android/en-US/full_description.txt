@@ -1,0 +1,29 @@
+<p>Reelix is a TikTok/Reels-style short video app with no server of its own. GitHub is the whole backend: every post is a GitHub Discussion in a public repository on the uploader's own account, videos and photos are release files in the same repository, likes are reactions and comments are discussion comments.</p>
+
+<p><b>Features</b></p>
+<ul>
+<li>Vertical feed with For You, Following and Latest tabs</li>
+<li>Video and photo posts (up to 10 photos), with on-device trimming and 720p compression before upload</li>
+<li>Likes, comments with images and GIFs, threaded replies</li>
+<li>Follow people, profiles, explore, hashtags, notifications inbox</li>
+<li>Saved reels and public collections, pin up to 3 reels to your profile</li>
+<li>Watch history, playback speed (hold to play at 2×), data saver, video cache</li>
+<li>Report posts and hide accounts</li>
+<li>Material 3 with dynamic color, light and dark theme, 9 languages</li>
+<li>Watch without an account; sign in with GitHub only to post, like or comment</li>
+</ul>
+
+<p><b>Privacy</b></p>
+<ul>
+<li>No ads, no analytics, no trackers</li>
+<li>Recommendations are computed on your device; your watch history never leaves it</li>
+</ul>
+
+<p><b>Good to know</b></p>
+<ul>
+<li>Everything you post is public: it is stored in a public repository on your GitHub account</li>
+<li>Posting requires a GitHub account. Sign-in uses GitHub's device flow, so no password is entered in the app</li>
+<li>The app depends on GitHub, a proprietary network service</li>
+</ul>
+
+<p>There is also a web version for watching without installing: https://mesflit.github.io/reelix-feed/</p>

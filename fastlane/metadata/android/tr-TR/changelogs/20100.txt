@@ -1,0 +1,6 @@
+• F-Droid'e hazır: sabit sürüm numaraları, mağaza metinleri
+• Gönderiler herkesin kendi GitHub deposunda
+• Parçalı akış, daha hızlı açılış, anlık izlenme sayıları
+• Gönderi şikâyet etme ve hesap gizleme
+• Yüklemeden önce kırpma ve sıkıştırma (24–60 FPS korunur, üstü 60'a iner)
+• Tek bir hatalı istek yüzünden oturum kapanmıyor
