@@ -5,6 +5,8 @@
     <string name="activity_liked">liked your reel</string>
     <string name="activity_reacted">reacted %1$s to your reel</string>
     <string name="add_audio">Add audio</string>
+    <string name="add_poll">Add poll</string>
+    <string name="add_poll_desc">Let viewers vote directly on your post</string>
     <string name="added_audio_volume">Added audio</string>
     <string name="all_saved">All saved</string>
     <string name="app_name">Reelix</string>
@@ -12,11 +14,15 @@
     <string name="audio_mixer">Audio mixer</string>
     <string name="audio_page_title">Audio</string>
     <string name="audio_start_point">Start at %1$s</string>
+    <string name="audios_tab">Audio</string>
+    <string name="auto_scroll_off">Auto-scroll · Off</string>
+    <string name="auto_scroll_on">Auto-scroll · On</string>
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
     <string name="caption">Caption</string>
     <string name="caption_hint">Use #hashtags and @mentions · %1$d/1000</string>
     <string name="change_audio">Change</string>
+    <string name="clean_mode">Clean display</string>
     <string name="clear">Clear</string>
     <string name="clear_history">Clear history</string>
     <string name="clear_history_q">Clear watch history?</string>
@@ -27,6 +33,7 @@
     <string name="continue_as_guest">Continue without signing in</string>
     <string name="copy">Copy</string>
     <string name="copy_link">Copy link</string>
+    <string name="cover_frame">Cover frame</string>
     <string name="create">Create</string>
     <string name="custom_audio_name">Audio name (optional)</string>
     <string name="delete">Delete</string>
@@ -37,9 +44,16 @@
     <string name="delete_post_q">Delete this post?</string>
     <string name="download_photos">Download photos</string>
     <string name="download_video">Download video</string>
+    <string name="drafts">Drafts</string>
+    <string name="drafts_count">Drafts (%1$d)</string>
+    <string name="duet_pip">Picture-in-picture</string>
+    <string name="duet_remix">Duet / Remix</string>
+    <string name="duet_side_by_side">Side by side</string>
+    <string name="duet_with">Duet with @%1$s</string>
     <string name="edit_profile">Edit profile</string>
     <string name="empty_collection">Nothing here yet</string>
     <string name="empty_comments">No comments yet. Be the first!</string>
+    <string name="empty_drafts">No saved drafts yet.</string>
     <string name="empty_feed">No reels yet. Share the first one!</string>
     <string name="empty_following">People you follow haven\'t posted reels yet.\nFind new accounts in Explore!</string>
     <string name="empty_following_guest">Sign in to see reels from people you follow.</string>
@@ -48,6 +62,7 @@
     <string name="empty_muted">You haven\'t hidden any accounts.</string>
     <string name="empty_my_reels">You haven\'t shared any reels yet.</string>
     <string name="empty_reels">No reels yet.</string>
+    <string name="empty_reposts">No reposts yet.</string>
     <string name="empty_saved">Reels you save appear here.</string>
     <string name="empty_saved_other">\@%1$s hasn\'t saved anything yet.</string>
     <string name="err_audio_download">Couldn\'t download the audio</string>
@@ -89,6 +104,14 @@
     <string name="err_video_process">Couldn\'t process the video</string>
     <string name="err_video_size_unknown">Couldn\'t read the video size.</string>
     <string name="err_video_too_big">Videos can be at most %1$d MB.</string>
+    <string name="exit_clean_mode">Exit clean display</string>
+    <string name="filter_bw">B&amp;W</string>
+    <string name="filter_cinematic">Cinematic</string>
+    <string name="filter_cool">Cool</string>
+    <string name="filter_none">Normal</string>
+    <string name="filter_retro">Retro</string>
+    <string name="filter_vivid">Vivid</string>
+    <string name="filter_warm">Warm</string>
     <string name="follow">Follow</string>
     <string name="following_button">Following</string>
     <string name="gallery">Gallery</string>
@@ -114,18 +137,23 @@
     <string name="max_size">Up to %1$d MB</string>
     <string name="more">more</string>
     <string name="more_options">More options</string>
+    <string name="msg_auto_scroll_off">Auto-scroll off</string>
+    <string name="msg_auto_scroll_on">Auto-scroll on</string>
     <string name="msg_cache_cleared">Video cache cleared</string>
     <string name="msg_copied">Copied</string>
     <string name="msg_deleted">Deleted</string>
     <string name="msg_download_failed">Download failed</string>
     <string name="msg_downloading">Downloading… (Movies/Reelix)</string>
+    <string name="msg_draft_saved">Saved to drafts</string>
     <string name="msg_link_copied">Link copied</string>
     <string name="msg_not_interested">Got it — we\'ll show fewer reels like this</string>
     <string name="msg_pinned">Pinned to your profile</string>
     <string name="msg_recommendations_reset">Recommendations reset</string>
     <string name="msg_reported">Thanks, the report was sent</string>
+    <string name="msg_reposted">Reposted</string>
     <string name="msg_saved">Saved</string>
     <string name="msg_unpinned">Unpinned</string>
+    <string name="msg_unreposted">Repost removed</string>
     <string name="msg_unsaved">Removed from saved</string>
     <string name="mute_account">Hide @%1$s</string>
     <string name="muted_accounts">Hidden accounts</string>
@@ -152,6 +180,9 @@
     <string name="pin_to_profile">Pin to profile</string>
     <string name="play">Play</string>
     <string name="playback_speed">Playback speed</string>
+    <string name="poll_add_option">Add option</string>
+    <string name="poll_option">Option %1$d</string>
+    <string name="poll_question">Poll question</string>
     <string name="popular">Popular</string>
     <string name="read_more">Read more</string>
     <string name="record">Record</string>
@@ -171,12 +202,17 @@
     <string name="report_public">Reports are posted publicly on GitHub under your account.</string>
     <string name="report_spam">Spam</string>
     <string name="report_violence">Violence or dangerous acts</string>
+    <string name="repost">Repost</string>
+    <string name="reposted">Reposted</string>
+    <string name="reposted_by">Reposted by @%1$s</string>
+    <string name="reposts_tab">Reposts</string>
     <string name="reset">Reset</string>
     <string name="reset_recommendations">Reset recommendations</string>
     <string name="reset_recommendations_desc">Clears what the For You feed has learned about your viewing habits on this device.</string>
     <string name="reset_recommendations_q">Reset recommendations?</string>
     <string name="retry">Try again</string>
     <string name="save">Save</string>
+    <string name="save_draft">Draft</string>
     <string name="save_to">Save to</string>
     <string name="saved">Saved</string>
     <string name="saved_public_note">Saved reels and collections are public</string>
@@ -187,6 +223,8 @@
     <string name="settings">Settings</string>
     <string name="settings_about">About</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_auto_scroll">Auto-scroll</string>
+    <string name="settings_auto_scroll_desc">Automatically move to the next reel when a video finishes</string>
     <string name="settings_data_saver">Data saver</string>
     <string name="settings_data_saver_desc">On mobile data, don\'t preload the next video and use a smaller buffer</string>
     <string name="settings_dynamic_color">Dynamic color</string>
@@ -195,6 +233,8 @@
     <string name="settings_fill_video">Fill the screen</string>
     <string name="settings_fill_video_desc">Crop the edges of videos so they fill the screen. When off, every video is shown in full.</string>
     <string name="settings_language">Language</string>
+    <string name="settings_notifications">Background notifications</string>
+    <string name="settings_notifications_desc">Periodically check for new likes and comments</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_version">Version %1$s</string>
@@ -228,6 +268,7 @@
     <string name="time_hours">%1$dh</string>
     <string name="time_minutes">%1$dm</string>
     <string name="time_now">now</string>
+    <string name="trending_audios">Trending audio</string>
     <string name="trending_tags">Trending hashtags</string>
     <string name="trim">Trim</string>
     <string name="unmute">Show</string>
@@ -240,8 +281,11 @@
     <string name="use_short">Use</string>
     <string name="video_error">Couldn\'t play the video</string>
     <string name="video_error_desc">Check your connection</string>
+    <string name="video_filters">Color filters</string>
     <string name="video_removed">This video was removed</string>
     <string name="video_removed_desc">The person who shared it deleted the video</string>
+    <string name="video_text_hint">Type text to place on the video…</string>
+    <string name="video_text_overlay">Text on video</string>
     <string name="watch_history">Watch history</string>
     <string name="watch_history_desc">Reels you\'ve watched on this device</string>
     <string name="write_comment">Add a comment…</string>
@@ -269,4 +313,12 @@
         <item>gaming</item>
         <item>music</item>
     </string-array>
+    <plurals name="notif_count">
+        <item quantity="one">%1$d new notification</item>
+        <item quantity="other">%1$d new notifications</item>
+    </plurals>
+    <plurals name="vote_count">
+        <item quantity="one">%1$s vote</item>
+        <item quantity="other">%1$s votes</item>
+    </plurals>
 </resources>

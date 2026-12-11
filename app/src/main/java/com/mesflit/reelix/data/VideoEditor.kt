@@ -1,20 +1,38 @@
 package com.mesflit.reelix.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.OverlaySettings
+import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
+import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.HslAdjustment
+import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.RgbAdjustment
+import androidx.media3.effect.RgbFilter
+import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -39,12 +57,50 @@ import java.security.MessageDigest
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Yüklemeden önce videoyu kırpar, sıkıştırır, sesini ayırır ve/veya harici sesle miksler (Media3 Transformer). */
+/** Videoya uygulanabilecek renk filtreleri. */
+enum class VideoFilter {
+    NONE, BW, WARM, COOL, CINEMATIC, VIVID, RETRO;
+
+    @kotlin.OptIn(UnstableApi::class)
+    fun toEffects(): List<Effect> = when (this) {
+        NONE -> emptyList()
+        BW -> listOf(RgbFilter.createGrayscaleFilter())
+        WARM -> listOf(RgbAdjustment.Builder().setRedScale(1.15f).setBlueScale(0.85f).build())
+        COOL -> listOf(RgbAdjustment.Builder().setRedScale(0.88f).setBlueScale(1.16f).build())
+        CINEMATIC -> listOf(
+            Contrast(0.20f),
+            HslAdjustment.Builder().setSaturation(-15f).build(),
+            RgbAdjustment.Builder().setRedScale(1.05f).setBlueScale(0.95f).build(),
+        )
+        VIVID -> listOf(
+            HslAdjustment.Builder().setSaturation(35f).build(),
+            Contrast(0.12f),
+        )
+        RETRO -> listOf(
+            RgbAdjustment.Builder().setRedScale(1.18f).setGreenScale(1.06f).setBlueScale(0.76f).build(),
+            Contrast(-0.08f),
+        )
+    }
+}
+
+/** Düet yerleşimi: yan yana bölünmüş ekran veya köşede (PiP). */
+enum class DuetMode { SIDE_BY_SIDE, PIP }
+
+/** Videonun üzerine basılacak yazı katmanı. */
+data class TextOverlaySpec(
+    val text: String,
+    val textColor: Int = android.graphics.Color.WHITE,
+    val bgColor: Int = 0xAA000000.toInt(),
+    /** Dikey konum: 0.15 (üst) .. 0.85 (alt) */
+    val yPos: Float = 0.5f,
+)
+
+/** Yüklemeden önce videoyu kırpar, sıkıştırır, filtre/yazı ekler, ses ayırır, miksler ve düet birleştirir. */
 object VideoEditor {
-    /** Sıkıştırmada kısa kenar hedefi (720p) ve bit hızı (kısa dikey videolar için yeterli, trafiği düşük tutar) */
+    /** Sıkıştırmada kısa kenar hedefi (720p) ve bit hızı */
     private const val SHORT_SIDE = 720
     private const val BITRATE = 1_600_000
-    /** 50/60 FPS videolar için (iki kat kare, akıcılık korunur) */
+    /** 50/60 FPS videolar için */
     private const val BITRATE_HIGH_FPS = 2_400_000
     /** 90/120/240 FPS videolar sıkıştırırken 60'a indirilir */
     private const val MAX_FPS = 60f
@@ -100,6 +156,24 @@ object VideoEditor {
         }
     }.getOrDefault(0L)
 
+    /** Kapak seçici için videonun [timeMs] anındaki karesini küçük Bitmap olarak döner. */
+    suspend fun extractFrame(context: Context, uri: Uri, timeMs: Long): Bitmap? = withContext(Dispatchers.IO) {
+        val m = MediaMetadataRetriever()
+        try {
+            m.setDataSource(context, uri)
+            val raw = m.getFrameAtTime(timeMs.coerceAtLeast(0L) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: m.frameAtTime ?: return@withContext null
+            val scale = 360f / maxOf(raw.width, raw.height, 1)
+            if (scale < 1f) {
+                Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt().coerceAtLeast(1), (raw.height * scale).toInt().coerceAtLeast(1), true)
+            } else raw
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { m.release() }
+        }
+    }
+
     fun meta(context: Context, uri: Uri): Meta? = runCatching {
         val m = MediaMetadataRetriever()
         try {
@@ -116,12 +190,10 @@ object VideoEditor {
     }.getOrNull()
 
     /**
-     * Uzak bir ses (veya eski video) URL'sini cihaz önbelleğine indirir.
-     * Aynı URL daha önce indirilmişse tekrar ağa çıkmaz.
+     * Uzak bir ses veya video URL'sini cihaz önbelleğine indirir (ses miksleme ve düet için).
      */
     suspend fun downloadAudio(context: Context, url: String, http: OkHttpClient): Uri = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "audio_dl").apply { mkdirs() }
-        // Eski dosyaları temizle (en fazla 15 ses dosyası tut)
         dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(15)?.forEach { it.delete() }
         val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
             .take(12).joinToString("") { "%02x".format(it) }
@@ -150,11 +222,54 @@ object VideoEditor {
         Uri.fromFile(target)
     }
 
+    /** Metin bindirme katmanını yüksek çözünürlüklü şeffaf Bitmap olarak çizer ve OverlayEffect döner. */
+    @kotlin.OptIn(UnstableApi::class)
+    private fun textOverlayEffect(spec: TextOverlaySpec): Effect? {
+        val text = spec.text.trim()
+        if (text.isEmpty()) return null
+        val maxTextWidth = 600
+        val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = spec.textColor
+            textSize = 46f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            if (spec.bgColor == android.graphics.Color.TRANSPARENT) {
+                setShadowLayer(8f, 0f, 3f, android.graphics.Color.BLACK)
+            }
+        }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, textPaint, maxTextWidth)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setLineSpacing(6f, 1f)
+            .build()
+        var actualWidth = 0f
+        for (i in 0 until layout.lineCount) {
+            actualWidth = maxOf(actualWidth, layout.getLineWidth(i))
+        }
+        val padH = 28f
+        val padV = 18f
+        val bmpW = (actualWidth + padH * 2).toInt().coerceIn(80, maxTextWidth + 64)
+        val bmpH = (layout.height + padV * 2).toInt().coerceIn(60, 540)
+        val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        if (spec.bgColor != android.graphics.Color.TRANSPARENT) {
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.bgColor }
+            canvas.drawRoundRect(RectF(0f, 0f, bmpW.toFloat(), bmpH.toFloat()), 22f, 22f, bgPaint)
+        }
+        canvas.save()
+        canvas.translate((bmpW - layout.width) / 2f, padV)
+        layout.draw(canvas)
+        canvas.restore()
+
+        val ndcY = (1f - 2f * spec.yPos.coerceIn(0.15f, 0.85f))
+        val settings = StaticOverlaySettings.Builder()
+            .setBackgroundFrameAnchor(0f, ndcY)
+            .setOverlayFrameAnchor(0f, 0f)
+            .build()
+        return OverlayEffect(listOf(BitmapOverlay.createStaticBitmapOverlay(bmp, settings)))
+    }
+
     /**
      * Videodan yalnızca ses kanalını `.m4a` olarak ayırır.
-     * AAC ses kanalı varsa yeniden kodlamadan milisaniyeler içinde kopyalar;
-     * farklı bir kodek (Opus, MP3 vb.) varsa Media3 Transformer ile AAC'ye dönüştürür.
-     * Videoda ses yoksa `null` döner.
+     * AAC ise yeniden kodlamadan milisaniyeler içinde kopyalar; farklı kodeklerde Transformer ile AAC'ye dönüştürür.
      */
     @kotlin.OptIn(UnstableApi::class)
     suspend fun extractAudio(context: Context, uri: Uri): Uri? {
@@ -163,7 +278,6 @@ object VideoEditor {
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, "audio-${System.currentTimeMillis()}.m4a")
 
-        // Hızlı yol: AAC ise yeniden kodlamadan doğrudan muxer ile ayır
         if (trackInfo.second == MediaFormat.MIMETYPE_AUDIO_AAC) {
             val fast = withContext(Dispatchers.IO) {
                 runCatching { remuxAudioTrack(context, uri, trackInfo.first, out) }.isSuccess &&
@@ -173,7 +287,6 @@ object VideoEditor {
             out.delete()
         }
 
-        // Yedek yol: Media3 Transformer ile video kaldırılıp AAC olarak dışa aktarılır
         return runCatching { exportAudioOnly(context, uri, out) }.getOrNull()
     }
 
@@ -263,8 +376,7 @@ object VideoEditor {
 
     /**
      * [startMs]..[endMs] aralığını alır; [compress] açıksa 720p H.264'e indirir.
-     * [overlayAudio] verilirse harici sesi (mikser seviyeleri ve başlangıç noktasıyla) videoya gömer.
-     * Çıktı önbellekteki geçici bir mp4 dosyasıdır.
+     * [filter], [textOverlay] ve [overlayAudio] destekler.
      */
     @kotlin.OptIn(UnstableApi::class)
     suspend fun export(
@@ -274,6 +386,8 @@ object VideoEditor {
         endMs: Long,
         compress: Boolean,
         overlayAudio: OverlayAudio? = null,
+        filter: VideoFilter = VideoFilter.NONE,
+        textOverlay: TextOverlaySpec? = null,
         onProgress: (Float) -> Unit,
     ): Uri = withContext(Dispatchers.Main) {
         val out = File(context.cacheDir, "edit").apply { mkdirs() }.let { dir ->
@@ -290,19 +404,20 @@ object VideoEditor {
         val video = ArrayList<Effect>()
         if (compress && meta != null && minOf(meta.width, meta.height) > SHORT_SIDE) {
             val scale = SHORT_SIDE.toFloat() / minOf(meta.width, meta.height)
-            // Kodlayıcılar çift boyut ister
             val w = ((meta.width * scale).toInt() / 2) * 2
             val h = ((meta.height * scale).toInt() / 2) * 2
             video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)
         }
-        // Yüksek kare hızlı (ağır çekim kaydı vb.) videolar 60 FPS'e indirilir; 24-60 FPS aynen kalır
         if (compress && fps > MAX_FPS + 1) {
             video += androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(MAX_FPS)
         }
-        val bitrate = if (fps > 40f) BITRATE_HIGH_FPS else BITRATE
+        video += filter.toEffects()
+        textOverlay?.let(::textOverlayEffect)?.let { video += it }
 
+        val bitrate = if (fps > 40f) BITRATE_HIGH_FPS else BITRATE
+        val needEncodeVideo = compress || video.isNotEmpty()
         val builder = Transformer.Builder(context)
-        if (compress) {
+        if (needEncodeVideo) {
             builder.setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(
@@ -363,39 +478,146 @@ object VideoEditor {
             composition = null
         }
 
-        suspendCancellableCoroutine { cont ->
-            var poll: kotlinx.coroutines.Job? = null
-            val transformer = builder.addListener(object : Transformer.Listener {
-                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                    poll?.cancel()
-                    onProgress(1f)
-                    if (cont.isActive) cont.resume(Uri.fromFile(out))
-                }
+        runTransformer(builder, out, composition, singleItem, onProgress)
+    }
 
-                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
-                    poll?.cancel()
-                    out.delete()
-                    if (cont.isActive) cont.resumeWithException(
-                        ApiException(0, R.string.err_video_process, detail = exportException.message),
-                    )
-                }
-            }).build()
-            if (composition != null) transformer.start(composition, out.absolutePath)
-            else transformer.start(singleItem!!, out.absolutePath)
-            val holder = ProgressHolder()
-            poll = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
-                while (true) {
-                    if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                        onProgress(holder.progress / 100f)
+    /**
+     * İki videoyu yan yana ([DuetMode.SIDE_BY_SIDE]) veya köşede ([DuetMode.PIP]) tek bir 720×1280 MP4'te birleştirir.
+     */
+    @kotlin.OptIn(UnstableApi::class)
+    suspend fun exportDuet(
+        context: Context,
+        userVideoUri: Uri,
+        sourceVideoUri: Uri,
+        mode: DuetMode,
+        startMs: Long,
+        endMs: Long,
+        filter: VideoFilter = VideoFilter.NONE,
+        textOverlay: TextOverlaySpec? = null,
+        onProgress: (Float) -> Unit,
+    ): Uri = withContext(Dispatchers.Main) {
+        val out = File(context.cacheDir, "edit").apply { mkdirs() }.let { dir ->
+            dir.listFiles()?.forEach { it.delete() }
+            File(dir, "duet-${System.currentTimeMillis()}.mp4")
+        }
+        val userClip = MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(startMs)
+            .apply { if (endMs > startMs) setEndPositionMs(endMs) }
+            .build()
+        val userItem = MediaItem.Builder().setUri(userVideoUri).setClippingConfiguration(userClip).build()
+        val sourceItem = MediaItem.fromUri(sourceVideoUri)
+
+        val userVideoEffects = ArrayList<Effect>()
+        val sourceVideoEffects = ArrayList<Effect>()
+        if (mode == DuetMode.SIDE_BY_SIDE) {
+            userVideoEffects += Presentation.createForWidthAndHeight(360, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+            sourceVideoEffects += Presentation.createForWidthAndHeight(360, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        } else {
+            userVideoEffects += Presentation.createForWidthAndHeight(720, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+            sourceVideoEffects += Presentation.createForWidthAndHeight(720, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        }
+        userVideoEffects += filter.toEffects()
+
+        val editedUser = EditedMediaItem.Builder(userItem)
+            .setEffects(Effects(emptyList(), userVideoEffects))
+            .build()
+        val editedSource = EditedMediaItem.Builder(sourceItem)
+            .setEffects(Effects(emptyList(), sourceVideoEffects))
+            .build()
+
+        // Kullanıcının videosu ana süreyi belirler; kaynak video gerekirse döngüye girer
+        val userSeq = EditedMediaItemSequence.Builder(editedUser).build()
+        val sourceSeq = EditedMediaItemSequence.Builder(editedSource)
+            .setIsLooping(true)
+            .build()
+
+        val compositor = object : VideoCompositorSettings {
+            override fun getOutputSize(inputSizes: List<Size>): Size = Size(720, 1280)
+
+            override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings =
+                when (mode) {
+                    DuetMode.SIDE_BY_SIDE -> when (inputId) {
+                        // Sol: kaynak video (input 1), Sağ: kullanıcının videosu (input 0)
+                        0 -> StaticOverlaySettings.Builder()
+                            .setScale(0.5f, 1f)
+                            .setBackgroundFrameAnchor(0.5f, 0f)
+                            .build()
+                        1 -> StaticOverlaySettings.Builder()
+                            .setScale(0.5f, 1f)
+                            .setBackgroundFrameAnchor(-0.5f, 0f)
+                            .build()
+                        else -> StaticOverlaySettings.Builder().build()
                     }
-                    delay(250)
+                    DuetMode.PIP -> when (inputId) {
+                        // Tam ekran: kullanıcının videosu (input 0), Sağ üst köşe: kaynak video (input 1)
+                        0 -> StaticOverlaySettings.Builder().build()
+                        1 -> StaticOverlaySettings.Builder()
+                            .setScale(0.34f, 0.34f)
+                            .setBackgroundFrameAnchor(0.58f, 0.56f)
+                            .build()
+                        else -> StaticOverlaySettings.Builder().build()
+                    }
                 }
-            }
-            cont.invokeOnCancellation {
+        }
+
+        val compEffects = textOverlay?.let(::textOverlayEffect)?.let { Effects(emptyList(), listOf(it)) } ?: Effects.EMPTY
+        val composition = Composition.Builder(listOf(userSeq, sourceSeq))
+            .setVideoCompositorSettings(compositor)
+            .setEffects(compEffects)
+            .build()
+
+        val builder = Transformer.Builder(context)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .setEncoderFactory(
+                DefaultEncoderFactory.Builder(context)
+                    .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(BITRATE_HIGH_FPS).build())
+                    .setEnableFallback(true)
+                    .build(),
+            )
+
+        runTransformer(builder, out, composition, null, onProgress)
+    }
+
+    @kotlin.OptIn(UnstableApi::class)
+    private suspend fun runTransformer(
+        builder: Transformer.Builder,
+        out: File,
+        composition: Composition?,
+        singleItem: EditedMediaItem?,
+        onProgress: (Float) -> Unit,
+    ): Uri = suspendCancellableCoroutine { cont ->
+        var poll: kotlinx.coroutines.Job? = null
+        val transformer = builder.addListener(object : Transformer.Listener {
+            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                 poll?.cancel()
-                transformer.cancel()
-                out.delete()
+                onProgress(1f)
+                if (cont.isActive) cont.resume(Uri.fromFile(out))
             }
+
+            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                poll?.cancel()
+                out.delete()
+                if (cont.isActive) cont.resumeWithException(
+                    ApiException(0, R.string.err_video_process, detail = exportException.message),
+                )
+            }
+        }).build()
+        if (composition != null) transformer.start(composition, out.absolutePath)
+        else transformer.start(singleItem!!, out.absolutePath)
+        val holder = ProgressHolder()
+        poll = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+            while (true) {
+                if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
+                    onProgress(holder.progress / 100f)
+                }
+                delay(250)
+            }
+        }
+        cont.invokeOnCancellation {
+            poll?.cancel()
+            transformer.cancel()
+            out.delete()
         }
     }
 }

@@ -5,17 +5,23 @@
     <string name="activity_liked">оценил(а) ваш рилс</string>
     <string name="activity_reacted">отреагировал(а) %1$s на ваш рилс</string>
     <string name="add_audio">Добавить звук</string>
+    <string name="add_poll">Добавить опрос</string>
+    <string name="add_poll_desc">Зрители смогут голосовать прямо на посте</string>
     <string name="added_audio_volume">Добавленный звук</string>
     <string name="all_saved">Всё сохранённое</string>
     <string name="attach_image">Добавить фото или GIF</string>
     <string name="audio_mixer">Микшер звука</string>
     <string name="audio_page_title">Звук</string>
     <string name="audio_start_point">Начало: %1$s</string>
+    <string name="audios_tab">Звуки</string>
+    <string name="auto_scroll_off">Автопрокрутка · Выкл</string>
+    <string name="auto_scroll_on">Автопрокрутка · Вкл</string>
     <string name="back">Назад</string>
     <string name="cancel">Отмена</string>
     <string name="caption">Описание</string>
     <string name="caption_hint">Используйте #хэштеги и @упоминания · %1$d/1000</string>
     <string name="change_audio">Изменить</string>
+    <string name="clean_mode">Чистый режим</string>
     <string name="clear">Очистить</string>
     <string name="clear_history">Очистить историю</string>
     <string name="clear_history_q">Очистить историю просмотров?</string>
@@ -26,6 +32,7 @@
     <string name="continue_as_guest">Продолжить без входа</string>
     <string name="copy">Копировать</string>
     <string name="copy_link">Копировать ссылку</string>
+    <string name="cover_frame">Кадр обложки</string>
     <string name="create">Создать</string>
     <string name="custom_audio_name">Название звука (необязательно)</string>
     <string name="delete">Удалить</string>
@@ -36,9 +43,16 @@
     <string name="delete_post_q">Удалить публикацию?</string>
     <string name="download_photos">Скачать фото</string>
     <string name="download_video">Скачать видео</string>
+    <string name="drafts">Черновики</string>
+    <string name="drafts_count">Черновики (%1$d)</string>
+    <string name="duet_pip">Картинка в картинке</string>
+    <string name="duet_remix">Дуэт / Ремикс</string>
+    <string name="duet_side_by_side">Рядом</string>
+    <string name="duet_with">Дуэт с @%1$s</string>
     <string name="edit_profile">Редактировать профиль</string>
     <string name="empty_collection">Здесь пока пусто</string>
     <string name="empty_comments">Комментариев пока нет. Будьте первым!</string>
+    <string name="empty_drafts">Пока нет сохранённых черновиков.</string>
     <string name="empty_feed">Рилсов пока нет. Поделитесь первым!</string>
     <string name="empty_following">Люди, на которых вы подписаны, ещё не публиковали рилсы.\nНайдите новые аккаунты в разделе «Интересное»!</string>
     <string name="empty_following_guest">Войдите, чтобы видеть рилсы людей, на которых вы подписаны.</string>
@@ -47,6 +61,7 @@
     <string name="empty_muted">Вы не скрыли ни одного аккаунта.</string>
     <string name="empty_my_reels">Вы ещё не делились рилсами.</string>
     <string name="empty_reels">Рилсов пока нет.</string>
+    <string name="empty_reposts">Пока нет репостов.</string>
     <string name="empty_saved">Здесь появятся сохранённые рилсы.</string>
     <string name="empty_saved_other">\@%1$s пока ничего не сохранил(а).</string>
     <string name="err_audio_download">Не удалось загрузить звук</string>
@@ -88,6 +103,14 @@
     <string name="err_video_process">Не удалось обработать видео</string>
     <string name="err_video_size_unknown">Не удалось определить размер видео.</string>
     <string name="err_video_too_big">Размер видео — не более %1$d МБ.</string>
+    <string name="exit_clean_mode">Выйти из чистого режима</string>
+    <string name="filter_bw">Ч/Б</string>
+    <string name="filter_cinematic">Кино</string>
+    <string name="filter_cool">Холодный</string>
+    <string name="filter_none">Обычный</string>
+    <string name="filter_retro">Ретро</string>
+    <string name="filter_vivid">Яркий</string>
+    <string name="filter_warm">Тёплый</string>
     <string name="follow">Подписаться</string>
     <string name="following_button">Вы подписаны</string>
     <string name="gallery">Галерея</string>
@@ -113,18 +136,23 @@
     <string name="max_size">До %1$d МБ</string>
     <string name="more">ещё</string>
     <string name="more_options">Другие действия</string>
+    <string name="msg_auto_scroll_off">Автопрокрутка выключена</string>
+    <string name="msg_auto_scroll_on">Автопрокрутка включена</string>
     <string name="msg_cache_cleared">Кэш видео очищен</string>
     <string name="msg_copied">Скопировано</string>
     <string name="msg_deleted">Удалено</string>
     <string name="msg_download_failed">Не удалось скачать</string>
     <string name="msg_downloading">Загрузка… (Фильмы/Reelix)</string>
+    <string name="msg_draft_saved">Сохранено в черновики</string>
     <string name="msg_link_copied">Ссылка скопирована</string>
     <string name="msg_not_interested">Понятно, будем показывать меньше похожих рилсов</string>
     <string name="msg_pinned">Закреплено в профиле</string>
     <string name="msg_recommendations_reset">Рекомендации сброшены</string>
     <string name="msg_reported">Спасибо, жалоба отправлена</string>
+    <string name="msg_reposted">Репост добавлен</string>
     <string name="msg_saved">Сохранено</string>
     <string name="msg_unpinned">Откреплено</string>
+    <string name="msg_unreposted">Репост удалён</string>
     <string name="msg_unsaved">Удалено из сохранённого</string>
     <string name="mute_account">Скрыть @%1$s</string>
     <string name="muted_accounts">Скрытые аккаунты</string>
@@ -151,6 +179,9 @@
     <string name="pin_to_profile">Закрепить в профиле</string>
     <string name="play">Воспроизвести</string>
     <string name="playback_speed">Скорость воспроизведения</string>
+    <string name="poll_add_option">Добавить вариант</string>
+    <string name="poll_option">Вариант %1$d</string>
+    <string name="poll_question">Вопрос опроса</string>
     <string name="popular">Популярное</string>
     <string name="read_more">Читать далее</string>
     <string name="record">Снять</string>
@@ -170,12 +201,17 @@
     <string name="report_public">Жалобы публикуются открыто на GitHub от вашего аккаунта.</string>
     <string name="report_spam">Спам</string>
     <string name="report_violence">Насилие или опасные действия</string>
+    <string name="repost">Репост</string>
+    <string name="reposted">Репост</string>
+    <string name="reposted_by">Репост от @%1$s</string>
+    <string name="reposts_tab">Репосты</string>
     <string name="reset">Сбросить</string>
     <string name="reset_recommendations">Сбросить рекомендации</string>
     <string name="reset_recommendations_desc">Удаляет то, что лента «Для вас» узнала о ваших привычках на этом устройстве.</string>
     <string name="reset_recommendations_q">Сбросить рекомендации?</string>
     <string name="retry">Повторить</string>
     <string name="save">Сохранить</string>
+    <string name="save_draft">Черновик</string>
     <string name="save_to">Сохранить в</string>
     <string name="saved">Сохранено</string>
     <string name="saved_public_note">Сохранённое и подборки видны всем</string>
@@ -186,6 +222,8 @@
     <string name="settings">Настройки</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_appearance">Оформление</string>
+    <string name="settings_auto_scroll">Автопрокрутка</string>
+    <string name="settings_auto_scroll_desc">Автоматически переходить к следующему ролику</string>
     <string name="settings_data_saver">Экономия трафика</string>
     <string name="settings_data_saver_desc">В мобильной сети не загружать следующее видео заранее и уменьшить буфер</string>
     <string name="settings_dynamic_color">Динамические цвета</string>
@@ -194,6 +232,8 @@
     <string name="settings_fill_video">Заполнять экран</string>
     <string name="settings_fill_video_desc">Обрезать края видео, чтобы они заполняли экран. Если выключено, видео показывается целиком.</string>
     <string name="settings_language">Язык</string>
+    <string name="settings_notifications">Фоновые уведомления</string>
+    <string name="settings_notifications_desc">Периодически проверять новые лайки и комментарии</string>
     <string name="settings_source_code">Исходный код</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_version">Версия %1$s</string>
@@ -227,6 +267,7 @@
     <string name="time_hours">%1$d ч</string>
     <string name="time_minutes">%1$d мин</string>
     <string name="time_now">сейчас</string>
+    <string name="trending_audios">Популярные звуки</string>
     <string name="trending_tags">Популярные хэштеги</string>
     <string name="trim">Обрезать</string>
     <string name="unmute">Показать</string>
@@ -239,8 +280,11 @@
     <string name="use_short">Выбрать</string>
     <string name="video_error">Не удалось воспроизвести видео</string>
     <string name="video_error_desc">Проверьте подключение</string>
+    <string name="video_filters">Цветовые фильтры</string>
     <string name="video_removed">Это видео удалено</string>
     <string name="video_removed_desc">Автор удалил видео</string>
+    <string name="video_text_hint">Текст поверх видео…</string>
+    <string name="video_text_overlay">Текст на видео</string>
     <string name="watch_history">История просмотров</string>
     <string name="watch_history_desc">Рилсы, просмотренные на этом устройстве</string>
     <string name="write_comment">Добавьте комментарий…</string>
@@ -276,4 +320,12 @@
         <item>игры</item>
         <item>музыка</item>
     </string-array>
+    <plurals name="notif_count">
+        <item quantity="one">%1$d новое уведомление</item>
+        <item quantity="other">%1$d новых уведомлений</item>
+    </plurals>
+    <plurals name="vote_count">
+        <item quantity="one">%1$s голос</item>
+        <item quantity="other">%1$s голосов</item>
+    </plurals>
 </resources>

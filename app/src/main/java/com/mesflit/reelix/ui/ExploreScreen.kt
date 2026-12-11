@@ -1,5 +1,6 @@
 package com.mesflit.reelix.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,11 +20,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tag
@@ -52,15 +57,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.mesflit.reelix.R
 import com.mesflit.reelix.data.AppGraph
+import com.mesflit.reelix.data.AudioSummary
 import com.mesflit.reelix.data.Reel
 import com.mesflit.reelix.data.UserHit
 import com.mesflit.reelix.data.userMessage
@@ -134,6 +147,7 @@ private fun Discover(onTag: (String) -> Unit, onOpen: (List<Reel>, Int) -> Unit)
     val vm: ExploreViewModel = viewModel()
     val s by vm.state.collectAsState()
     val context = LocalContext.current
+    val nav = LocalNav.current
 
     PullToRefreshBox(isRefreshing = s.loading, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -156,6 +170,73 @@ private fun Discover(onTag: (String) -> Unit, onOpen: (List<Reel>, Int) -> Unit)
                                     label = { Text("#$tag") },
                                     icon = { Icon(Icons.Filled.Tag, null, Modifier.padding(0.dp)) },
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+            if (s.trendingAudios.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        SectionTitle(stringResource(R.string.trending_audios))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(s.trendingAudios, key = { it.track.url }) { audio ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    modifier = Modifier
+                                        .width(210.dp)
+                                        .clickable { nav.audio(audio.track) },
+                                ) {
+                                    Row(
+                                        Modifier.padding(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(44.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (audio.track.coverUrl != null) {
+                                                AsyncImage(
+                                                    model = audio.track.coverUrl,
+                                                    contentDescription = null,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                            Box(
+                                                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(Icons.Filled.MusicNote, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                            }
+                                        }
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                audioDisplayName(audio.track),
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 13.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                "@${audio.track.author} · " +
+                                                    pluralStringResource(R.plurals.reel_count, audio.useCount, audio.useCount),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -191,6 +272,7 @@ private fun SearchResults(query: String) {
     var tab by remember(query) { mutableIntStateOf(if (isUser) 1 else 0) }
     var reels by remember(query) { mutableStateOf<List<Reel>?>(null) }
     var users by remember(query) { mutableStateOf<List<UserHit>?>(null) }
+    var audios by remember(query) { mutableStateOf<List<AudioSummary>?>(null) }
     var error by remember(query) { mutableStateOf<Throwable?>(null) }
     val following by AppGraph.social.following.collectAsState()
 
@@ -198,12 +280,14 @@ private fun SearchResults(query: String) {
         try {
             reels = if (!isUser) AppGraph.repo.searchReels(query) else emptyList()
             users = if (!isTag) AppGraph.repo.searchUsers(query) else emptyList()
+            audios = if (!isTag && !isUser) AppGraph.repo.availableAudios(query) else emptyList()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             error = e
             reels = reels ?: emptyList()
             users = users ?: emptyList()
+            audios = audios ?: emptyList()
         }
     }
 
@@ -224,6 +308,7 @@ private fun SearchResults(query: String) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.reels)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.accounts)) })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.audios_tab)) })
             }
         }
         error?.let { ErrorCard(it.userMessage(context), it.isOffline(), Modifier.padding(16.dp)) }
@@ -241,7 +326,7 @@ private fun SearchResults(query: String) {
                         modifier = Modifier.padding(top = 4.dp),
                     ) { reelTiles(list) { i -> nav.viewer(list, i) } }
                 }
-            } else {
+            } else if (tab == 1) {
                 val list = users
                 when {
                     list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -249,6 +334,47 @@ private fun SearchResults(query: String) {
                     else -> LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(list, key = { it.login }) { u ->
                             UserRow(u, following.any { it.equals(u.login, true) })
+                        }
+                    }
+                }
+            } else {
+                val list = audios
+                when {
+                    list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    list.isEmpty() -> EmptyResults(Modifier.align(Alignment.Center))
+                    else -> LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+                        items(list, key = { it.track.url }) { audio ->
+                            ListItem(
+                                headlineContent = {
+                                    Text(audioDisplayName(audio.track), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                supportingContent = {
+                                    Text(
+                                        "@${audio.track.author} · " +
+                                            pluralStringResource(R.plurals.reel_count, audio.useCount, audio.useCount),
+                                    )
+                                },
+                                leadingContent = {
+                                    Box(
+                                        Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (audio.track.coverUrl != null) {
+                                            AsyncImage(
+                                                model = audio.track.coverUrl,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                        Icon(Icons.Filled.MusicNote, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                    }
+                                },
+                                modifier = Modifier.clickable { nav.audio(audio.track) },
+                            )
                         }
                     }
                 }

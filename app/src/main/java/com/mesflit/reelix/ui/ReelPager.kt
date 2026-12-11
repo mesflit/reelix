@@ -17,9 +17,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.ViewColumn
+import androidx.compose.runtime.mutableIntStateOf
 import com.mesflit.reelix.data.AudioTrack
 import com.mesflit.reelix.data.ReelFormat
+import com.mesflit.reelix.data.ReelPoll
+import com.mesflit.reelix.data.RemixRef
 import com.mesflit.reelix.data.audio
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +38,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -186,6 +196,37 @@ object ReelOps {
         remove(reel.id)
         AppGraph.social.message(R.string.msg_not_interested)
     }
+
+    /** Ankette oy verir veya oyunu değiştirir (iyimser güncelleme + hata olursa geri al). */
+    fun votePoll(reel: Reel, optionIndex: Int, patch: (String, (Reel) -> Reel) -> Unit) {
+        if (AppGraph.social.needsLogin()) return
+        val poll = reel.poll ?: return
+        if (optionIndex !in poll.options.indices) return
+        val oldIdx = poll.votedIndex
+        val oldReaction = if (oldIdx >= 0) poll.options[oldIdx].reaction else null
+        val togglingOff = oldIdx == optionIndex
+        val newReaction = if (togglingOff) null else poll.options[optionIndex].reaction
+
+        val updatedOptions = poll.options.mapIndexed { i, opt ->
+            when {
+                i == oldIdx && togglingOff -> opt.copy(voted = false, votes = (opt.votes - 1).coerceAtLeast(0))
+                i == oldIdx -> opt.copy(voted = false, votes = (opt.votes - 1).coerceAtLeast(0))
+                i == optionIndex -> opt.copy(voted = true, votes = opt.votes + 1)
+                else -> opt
+            }
+        }
+        patch(reel.id) { it.copy(poll = poll.copy(options = updatedOptions)) }
+        scope.launch {
+            try {
+                AppGraph.repo.votePoll(reel.id, oldReaction, newReaction)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                patch(reel.id) { it.copy(poll = poll) }
+                AppGraph.social.error(e)
+            }
+        }
+    }
 }
 
 /**
@@ -212,6 +253,13 @@ fun ReelPager(
     val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
     val savedData by social.saved.data.collectAsState()
     val pinnedIds = savedData.pinned
+    val repostedList by social.reposts.items.collectAsState()
+    val repostedIds = remember(repostedList) { repostedList.mapTo(HashSet()) { it.id } }
+    val autoScroll by AppGraph.settings.autoScroll.collectAsState()
+    val autoScrollNow by rememberUpdatedState(autoScroll)
+    var cleanMode by remember { mutableStateOf(false) }
+    var autoAdvanceTick by remember { mutableIntStateOf(0) }
+    val pagerScope = rememberCoroutineScope()
 
     val player = remember {
         ExoPlayer.Builder(context)
@@ -242,6 +290,12 @@ fun ReelPager(
                 val gone = error.isGone()
                 if (gone) AppGraph.interactions.markDead(reel.id)
                 failure = reel.id to gone
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && autoScrollNow) {
+                    autoAdvanceTick++
+                }
             }
 
             // Ekran sadece video oynarken (veya oynamak üzere yüklenirken) açık kalır;
@@ -281,6 +335,19 @@ fun ReelPager(
     LaunchedEffect(PlayerPrefs.speed, PlayerPrefs.boosting, current?.videoUrl) {
         // Fotoğraf gönderilerindeki arka plan sesi her zaman normal hızda (1×) çalsın
         player.setPlaybackSpeed(if (current?.videoUrl == null) 1f else if (PlayerPrefs.boosting) 2f else PlayerPrefs.speed)
+    }
+    LaunchedEffect(autoScroll, current?.videoUrl) {
+        // Otomatik kaydırma yalnızca videolarda sona gelince sonraki reele geçer
+        player.repeatMode = if (autoScroll && current?.videoUrl != null) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+    }
+    LaunchedEffect(autoAdvanceTick) {
+        if (autoAdvanceTick == 0) return@LaunchedEffect
+        if (pager.settledPage < reels.lastIndex) {
+            pager.animateScrollToPage(pager.settledPage + 1)
+        } else {
+            player.seekTo(0)
+            player.play()
+        }
     }
     var commentsFor by remember { mutableStateOf<Reel?>(null) }
     var savingFor by remember { mutableStateOf<Reel?>(null) }
@@ -403,7 +470,10 @@ fun ReelPager(
                 isMe = me != null && reel.author.equals(me, ignoreCase = true),
                 following = following.any { it.equals(reel.author, ignoreCase = true) },
                 saved = reel.id in savedIds,
+                reposted = reel.id in repostedIds,
                 pinned = reel.id in pinnedIds,
+                cleanMode = cleanMode,
+                autoScroll = autoScroll,
                 actions = ReelPageActions(
                     togglePause = {
                         paused = !paused
@@ -438,11 +508,27 @@ fun ReelPager(
                         }
                     },
                     audio = { nav.audio(it) },
-                    useAudio = { if (!social.needsLogin()) nav.upload(it) },
+                    useAudio = { if (!social.needsLogin()) nav.upload(audio = it) },
+                    repost = { social.toggleRepost(reel) },
+                    duet = { if (!social.needsLogin()) nav.upload(duet = reel) },
+                    openRemix = { ref ->
+                        pagerScope.launch {
+                            val orig = runCatching { AppGraph.repo.reelAt(ref.repo, ref.number) }.getOrNull()
+                            if (orig != null) nav.viewer(listOf(orig), 0)
+                            else social.message(R.string.err_reel_not_found)
+                        }
+                    },
+                    votePoll = { idx -> ReelOps.votePoll(reel, idx, onPatch) },
+                    toggleCleanMode = { cleanMode = !cleanMode },
+                    toggleAutoScroll = {
+                        val next = !autoScroll
+                        AppGraph.settings.setAutoScroll(next)
+                        social.message(if (next) R.string.msg_auto_scroll_on else R.string.msg_auto_scroll_off)
+                    },
                 ),
             )
         }
-        overlay()
+        if (!cleanMode) overlay()
     }
 
     savingFor?.let { reel -> SaveSheet(reel, onDismiss = { savingFor = null }) }
@@ -480,6 +566,12 @@ class ReelPageActions(
     val togglePin: () -> Unit,
     val audio: (AudioTrack) -> Unit,
     val useAudio: (AudioTrack) -> Unit,
+    val repost: () -> Unit,
+    val duet: () -> Unit,
+    val openRemix: (RemixRef) -> Unit,
+    val votePoll: (Int) -> Unit,
+    val toggleCleanMode: () -> Unit,
+    val toggleAutoScroll: () -> Unit,
 )
 
 enum class Failure { GONE, ERROR }
@@ -508,7 +600,10 @@ private fun ReelPage(
     isMe: Boolean,
     following: Boolean,
     saved: Boolean,
+    reposted: Boolean,
     pinned: Boolean,
+    cleanMode: Boolean,
+    autoScroll: Boolean,
     actions: ReelPageActions,
 ) {
     var burst by remember { mutableStateOf(false) }
@@ -699,7 +794,7 @@ private fun ReelPage(
         val track = reel.audio
 
         // Ses düğmesi (sağ üst, sekmelerin altında) — videolarda ve sesli fotoğraflarda
-        if (reel.videoUrl != null || track != null) IconButton(
+        if (!cleanMode && (reel.videoUrl != null || track != null)) IconButton(
             onClick = actions.mute,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -713,8 +808,8 @@ private fun ReelPage(
             )
         }
 
-        // Alt bilgi: yazar + açıklama
-        Column(
+        // Alt bilgi: yazar + açıklama + anket + ses şeridi (temiz modda gizli)
+        if (!cleanMode) Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
@@ -722,6 +817,47 @@ private fun ReelPage(
                 .padding(start = 14.dp, end = 80.dp, top = 64.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            reel.repostedBy?.let { by ->
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .clickable { actions.profile(by) }
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(Icons.Filled.Repeat, null, tint = Color(0xFFFFC83D), modifier = Modifier.size(13.dp))
+                    Text(
+                        stringResource(R.string.reposted_by, by),
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            reel.remix?.let { ref ->
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Pink.copy(alpha = 0.35f))
+                        .clickable { actions.openRemix(ref) }
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(Icons.Filled.ViewColumn, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Text(
+                        stringResource(R.string.duet_with, ref.author),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            reel.poll?.let { poll ->
+                PollOverlayCard(poll = poll, onVote = actions.votePoll)
+            }
             // 1. satır: kullanıcı adı + Takip et (buton hiçbir zaman sıkışmaz, uzun ad kısaltılır)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -802,13 +938,13 @@ private fun ReelPage(
             }
         }
 
-        // Sağ aksiyon sütunu
-        Column(
+        // Sağ aksiyon sütunu (temiz modda gizli)
+        if (!cleanMode) Column(
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 6.dp, bottom = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Avatar + takip rozeti
             Box(Modifier.padding(bottom = 8.dp)) {
@@ -843,6 +979,12 @@ private fun ReelPage(
                 tint = if (saved) Color(0xFFFFC83D) else Color.White,
                 onClick = actions.save,
             )
+            ActionButton(
+                Icons.Filled.Repeat,
+                stringResource(if (reposted) R.string.reposted else R.string.repost),
+                tint = if (reposted) Color(0xFFFFC83D) else Color.White,
+                onClick = actions.repost,
+            )
             ActionButton(Icons.Outlined.Share, stringResource(R.string.share), onClick = actions.share)
             Box {
                 ActionButton(Icons.Filled.MoreHoriz, "", onClick = { menu = true })
@@ -853,11 +995,17 @@ private fun ReelPage(
                         MenuItem(stringResource(R.string.use_audio), Icons.Filled.MusicNote) { menu = false; actions.useAudio(track) }
                     }
                     if (reel.videoUrl != null) {
+                        MenuItem(stringResource(R.string.duet_remix), Icons.Filled.ViewColumn) { menu = false; actions.duet() }
                         MenuItem(
                             stringResource(R.string.playback_speed) + " · " + speedLabel(PlayerPrefs.speed),
                             Icons.Filled.Speed,
                         ) { menu = false; speedDialog = true }
                     }
+                    MenuItem(
+                        stringResource(if (autoScroll) R.string.auto_scroll_on else R.string.auto_scroll_off),
+                        Icons.Filled.SwapVert,
+                    ) { menu = false; actions.toggleAutoScroll() }
+                    MenuItem(stringResource(R.string.clean_mode), Icons.Filled.Fullscreen) { menu = false; actions.toggleCleanMode() }
                     MenuItem(stringResource(R.string.open_on_github), Icons.Filled.OpenInBrowser) { menu = false; uri.openUri(reel.url) }
                     if (isMe) {
                         MenuItem(
@@ -889,7 +1037,24 @@ private fun ReelPage(
             }
         }
 
-        if (active && reel.videoUrl != null) {
+        if (cleanMode) {
+            Row(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = 26.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(onClick = actions.toggleCleanMode)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Icons.Filled.FullscreenExit, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.exit_clean_mode), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        if (!cleanMode && active && reel.videoUrl != null) {
             SeekBar(progress, actions.seek, Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -984,6 +1149,91 @@ private fun PhotoCarousel(
                     )
                 }
             }
+        }
+    }
+}
+
+/** Gönderi içi etkileşimli anket kartı. */
+@Composable
+private fun PollOverlayCard(poll: ReelPoll, onVote: (Int) -> Unit) {
+    val total = poll.totalVotes
+    val hasVoted = poll.votedIndex >= 0
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Filled.Poll, null, tint = Pink, modifier = Modifier.size(16.dp))
+            Text(
+                poll.question,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        poll.options.forEachIndexed { i, opt ->
+            val pct = if (total > 0) (opt.votes * 100 / total) else 0
+            val fillFrac = if (total > 0) (opt.votes.toFloat() / total).coerceIn(0f, 1f) else 0f
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .border(
+                        width = if (opt.voted) 1.5.dp else 0.5.dp,
+                        color = if (opt.voted) Pink else Color.White.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(9.dp),
+                    )
+                    .clickable { onVote(i) },
+            ) {
+                if (hasVoted && fillFrac > 0f) {
+                    Box(Modifier.matchParentSize()) {
+                        Box(
+                            Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(fillFrac)
+                                .background((if (opt.voted) Pink else Color.White).copy(alpha = 0.3f)),
+                        )
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        opt.text,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = if (opt.voted) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (hasVoted) {
+                        Text(
+                            "$pct%",
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+        if (hasVoted) {
+            Text(
+                pluralStringResource(R.plurals.vote_count, total, compactCount(total)),
+                color = Color.White.copy(alpha = 0.65f),
+                fontSize = 11.sp,
+            )
         }
     }
 }

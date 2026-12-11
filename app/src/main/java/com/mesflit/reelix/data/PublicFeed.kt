@@ -161,6 +161,13 @@ class PublicFeed(http: OkHttpClient, private val baseUrl: String, cacheDir: File
             audioAuthor = ReelFormat.extractAudioAuthor(body),
             audioTitle = ReelFormat.extractAudioTitle(body),
             audioStartMs = ReelFormat.extractAudioStart(body),
+            poll = ReelFormat.extractPollSpec(body)?.let { (q, opts) ->
+                ReelPoll(
+                    question = q,
+                    options = opts.mapIndexed { i, text -> PollOption(text, ReelFormat.POLL_REACTIONS[i]) },
+                )
+            },
+            remix = ReelFormat.extractRemix(body),
         )
     }
 

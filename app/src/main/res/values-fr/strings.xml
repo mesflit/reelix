@@ -5,17 +5,23 @@
     <string name="activity_liked">a aimé votre reel</string>
     <string name="activity_reacted">a réagi %1$s à votre reel</string>
     <string name="add_audio">Ajouter un audio</string>
+    <string name="add_poll">Ajouter un sondage</string>
+    <string name="add_poll_desc">Permettre aux spectateurs de voter sur la publication</string>
     <string name="added_audio_volume">Audio ajouté</string>
     <string name="all_saved">Tous les enregistrements</string>
     <string name="attach_image">Ajouter une photo ou un GIF</string>
     <string name="audio_mixer">Mixeur audio</string>
     <string name="audio_page_title">Audio</string>
     <string name="audio_start_point">Début : %1$s</string>
+    <string name="audios_tab">Audio</string>
+    <string name="auto_scroll_off">Défilement auto · Non</string>
+    <string name="auto_scroll_on">Défilement auto · Oui</string>
     <string name="back">Retour</string>
     <string name="cancel">Annuler</string>
     <string name="caption">Légende</string>
     <string name="caption_hint">Utilisez des #hashtags et des @mentions · %1$d/1000</string>
     <string name="change_audio">Changer</string>
+    <string name="clean_mode">Affichage épuré</string>
     <string name="clear">Effacer</string>
     <string name="clear_history">Effacer l\'historique</string>
     <string name="clear_history_q">Effacer l\'historique ?</string>
@@ -26,6 +32,7 @@
     <string name="continue_as_guest">Continuer sans se connecter</string>
     <string name="copy">Copier</string>
     <string name="copy_link">Copier le lien</string>
+    <string name="cover_frame">Image de couverture</string>
     <string name="create">Créer</string>
     <string name="custom_audio_name">Nom de l\'audio (facultatif)</string>
     <string name="delete">Supprimer</string>
@@ -36,9 +43,16 @@
     <string name="delete_post_q">Supprimer cette publication ?</string>
     <string name="download_photos">Télécharger les photos</string>
     <string name="download_video">Télécharger la vidéo</string>
+    <string name="drafts">Brouillons</string>
+    <string name="drafts_count">Brouillons (%1$d)</string>
+    <string name="duet_pip">Incrustation (PiP)</string>
+    <string name="duet_remix">Duo / Remix</string>
+    <string name="duet_side_by_side">Côte à côte</string>
+    <string name="duet_with">Duo avec @%1$s</string>
     <string name="edit_profile">Modifier le profil</string>
     <string name="empty_collection">Rien ici pour l’instant</string>
     <string name="empty_comments">Aucun commentaire pour l’instant. Soyez le premier !</string>
+    <string name="empty_drafts">Aucun brouillon enregistré.</string>
     <string name="empty_feed">Aucun reel pour l’instant. Partagez le premier !</string>
     <string name="empty_following">Les personnes que vous suivez n’ont pas encore publié de reels.\nTrouvez de nouveaux comptes dans Explorer !</string>
     <string name="empty_following_guest">Connectez-vous pour voir les reels des personnes que vous suivez.</string>
@@ -47,6 +61,7 @@
     <string name="empty_muted">Vous n\'avez masqué aucun compte.</string>
     <string name="empty_my_reels">Vous n’avez encore partagé aucun reel.</string>
     <string name="empty_reels">Aucun reel pour l’instant.</string>
+    <string name="empty_reposts">Aucune republication.</string>
     <string name="empty_saved">Les reels que vous enregistrez apparaissent ici.</string>
     <string name="empty_saved_other">\@%1$s n’a encore rien enregistré.</string>
     <string name="err_audio_download">Impossible de télécharger l\'audio</string>
@@ -88,6 +103,14 @@
     <string name="err_video_process">Impossible de traiter la vidéo</string>
     <string name="err_video_size_unknown">Impossible de lire la taille de la vidéo.</string>
     <string name="err_video_too_big">Les vidéos peuvent faire au maximum %1$d Mo.</string>
+    <string name="exit_clean_mode">Quitter le mode épuré</string>
+    <string name="filter_bw">N&amp;B</string>
+    <string name="filter_cinematic">Cinéma</string>
+    <string name="filter_cool">Froid</string>
+    <string name="filter_none">Normal</string>
+    <string name="filter_retro">Rétro</string>
+    <string name="filter_vivid">Vif</string>
+    <string name="filter_warm">Chaud</string>
     <string name="follow">Suivre</string>
     <string name="following_button">Abonné</string>
     <string name="gallery">Galerie</string>
@@ -113,18 +136,23 @@
     <string name="max_size">Jusqu’à %1$d Mo</string>
     <string name="more">plus</string>
     <string name="more_options">Plus d’options</string>
+    <string name="msg_auto_scroll_off">Défilement automatique désactivé</string>
+    <string name="msg_auto_scroll_on">Défilement automatique activé</string>
     <string name="msg_cache_cleared">Cache vidéo vidé</string>
     <string name="msg_copied">Copié</string>
     <string name="msg_deleted">Supprimé</string>
     <string name="msg_download_failed">Échec du téléchargement</string>
     <string name="msg_downloading">Téléchargement… (Films/Reelix)</string>
+    <string name="msg_draft_saved">Enregistré dans les brouillons</string>
     <string name="msg_link_copied">Lien copié</string>
     <string name="msg_not_interested">Compris, nous afficherons moins de reels comme celui-ci</string>
     <string name="msg_pinned">Épinglé à votre profil</string>
     <string name="msg_recommendations_reset">Recommandations réinitialisées</string>
     <string name="msg_reported">Merci, le signalement a été envoyé</string>
+    <string name="msg_reposted">Republié</string>
     <string name="msg_saved">Enregistré</string>
     <string name="msg_unpinned">Désépinglé</string>
+    <string name="msg_unreposted">Republication retirée</string>
     <string name="msg_unsaved">Retiré des enregistrements</string>
     <string name="mute_account">Masquer @%1$s</string>
     <string name="muted_accounts">Comptes masqués</string>
@@ -151,6 +179,9 @@
     <string name="pin_to_profile">Épingler au profil</string>
     <string name="play">Lire</string>
     <string name="playback_speed">Vitesse de lecture</string>
+    <string name="poll_add_option">Ajouter une option</string>
+    <string name="poll_option">Option %1$d</string>
+    <string name="poll_question">Question du sondage</string>
     <string name="popular">Populaires</string>
     <string name="read_more">Lire la suite</string>
     <string name="record">Filmer</string>
@@ -170,12 +201,17 @@
     <string name="report_public">Les signalements sont publiés publiquement sur GitHub avec votre compte.</string>
     <string name="report_spam">Spam</string>
     <string name="report_violence">Violence ou actes dangereux</string>
+    <string name="repost">Repost</string>
+    <string name="reposted">Repost</string>
+    <string name="reposted_by">Republié par @%1$s</string>
+    <string name="reposts_tab">Reposts</string>
     <string name="reset">Réinitialiser</string>
     <string name="reset_recommendations">Réinitialiser les recommandations</string>
     <string name="reset_recommendations_desc">Efface ce que le fil Pour vous a appris de vos habitudes sur cet appareil.</string>
     <string name="reset_recommendations_q">Réinitialiser les recommandations ?</string>
     <string name="retry">Réessayer</string>
     <string name="save">Enregistrer</string>
+    <string name="save_draft">Brouillon</string>
     <string name="save_to">Enregistrer dans</string>
     <string name="saved">Enregistré</string>
     <string name="saved_public_note">Les enregistrements et collections sont publics</string>
@@ -186,6 +222,8 @@
     <string name="settings">Paramètres</string>
     <string name="settings_about">À propos</string>
     <string name="settings_appearance">Apparence</string>
+    <string name="settings_auto_scroll">Défilement automatique</string>
+    <string name="settings_auto_scroll_desc">Passer au reel suivant à la fin de la vidéo</string>
     <string name="settings_data_saver">Économiseur de données</string>
     <string name="settings_data_saver_desc">En données mobiles, ne pas précharger la vidéo suivante et réduire la mémoire tampon</string>
     <string name="settings_dynamic_color">Couleurs dynamiques</string>
@@ -194,6 +232,8 @@
     <string name="settings_fill_video">Remplir l’écran</string>
     <string name="settings_fill_video_desc">Rogne les bords des vidéos pour remplir l’écran. Désactivé, chaque vidéo est affichée en entier.</string>
     <string name="settings_language">Langue</string>
+    <string name="settings_notifications">Notifications en arrière-plan</string>
+    <string name="settings_notifications_desc">Vérifier régulièrement les nouveaux likes et commentaires</string>
     <string name="settings_source_code">Code source</string>
     <string name="settings_theme">Thème</string>
     <string name="settings_version">Version %1$s</string>
@@ -227,6 +267,7 @@
     <string name="time_hours">%1$d h</string>
     <string name="time_minutes">%1$d min</string>
     <string name="time_now">maintenant</string>
+    <string name="trending_audios">Audios tendances</string>
     <string name="trending_tags">Hashtags tendance</string>
     <string name="trim">Couper</string>
     <string name="unmute">Afficher</string>
@@ -239,8 +280,11 @@
     <string name="use_short">Utiliser</string>
     <string name="video_error">Impossible de lire la vidéo</string>
     <string name="video_error_desc">Vérifiez votre connexion</string>
+    <string name="video_filters">Filtres couleur</string>
     <string name="video_removed">Cette vidéo a été supprimée</string>
     <string name="video_removed_desc">La personne qui l’a partagée a supprimé la vidéo</string>
+    <string name="video_text_hint">Texte à afficher sur la vidéo…</string>
+    <string name="video_text_overlay">Texte sur la vidéo</string>
     <string name="watch_history">Historique de visionnage</string>
     <string name="watch_history_desc">Reels regardés sur cet appareil</string>
     <string name="write_comment">Ajouter un commentaire…</string>
@@ -268,4 +312,12 @@
         <item>gaming</item>
         <item>musique</item>
     </string-array>
+    <plurals name="notif_count">
+        <item quantity="one">%1$d nouvelle notification</item>
+        <item quantity="other">%1$d nouvelles notifications</item>
+    </plurals>
+    <plurals name="vote_count">
+        <item quantity="one">%1$s vote</item>
+        <item quantity="other">%1$s votes</item>
+    </plurals>
 </resources>

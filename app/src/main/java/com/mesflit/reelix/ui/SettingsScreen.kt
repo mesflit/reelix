@@ -1,6 +1,14 @@
 package com.mesflit.reelix.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.SwapVert
+import com.mesflit.reelix.data.NotificationScheduler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,6 +80,29 @@ fun SettingsScreen(onBack: () -> Unit) {
     val dynamic by settings.dynamicColor.collectAsState()
     val dataSaver by settings.dataSaver.collectAsState()
     val fillVideos by settings.fillVideos.collectAsState()
+    val autoScroll by settings.autoScroll.collectAsState()
+    val notifications by settings.notifications.collectAsState()
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            settings.setNotifications(true)
+            NotificationScheduler.sync(context, true)
+        }
+    }
+    fun toggleNotifications(on: Boolean) {
+        if (!on) {
+            settings.setNotifications(false)
+            NotificationScheduler.sync(context, false)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            settings.setNotifications(true)
+            NotificationScheduler.sync(context, true)
+        }
+    }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cacheBytes by remember { mutableStateOf(0L) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -130,6 +161,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                 trailingContent = { Switch(checked = fillVideos, onCheckedChange = settings::setFillVideos) },
                 modifier = Modifier.clickable { settings.setFillVideos(!fillVideos) },
             )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_auto_scroll)) },
+                supportingContent = { Text(stringResource(R.string.settings_auto_scroll_desc)) },
+                leadingContent = { Icon(Icons.Filled.SwapVert, null) },
+                trailingContent = { Switch(checked = autoScroll, onCheckedChange = settings::setAutoScroll) },
+                modifier = Modifier.clickable { settings.setAutoScroll(!autoScroll) },
+            )
+            if (!AppGraph.isGuest()) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_notifications)) },
+                    supportingContent = { Text(stringResource(R.string.settings_notifications_desc)) },
+                    leadingContent = { Icon(Icons.Filled.Notifications, null) },
+                    trailingContent = { Switch(checked = notifications, onCheckedChange = ::toggleNotifications) },
+                    modifier = Modifier.clickable { toggleNotifications(!notifications) },
+                )
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_data_saver)) },
                 supportingContent = { Text(stringResource(R.string.settings_data_saver_desc)) },

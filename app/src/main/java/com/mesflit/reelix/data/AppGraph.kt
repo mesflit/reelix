@@ -47,6 +47,10 @@ object AppGraph {
         private set
     lateinit var moderation: Moderation
         private set
+    lateinit var reposts: RepostStore
+        private set
+    lateinit var drafts: DraftStore
+        private set
 
     fun init(context: Context) {
         val app = context.applicationContext
@@ -59,6 +63,8 @@ object AppGraph {
         interactions = InteractionStore(app)
         history = HistoryStore(app)
         moderation = Moderation(app, api)
+        reposts = RepostStore(app, api)
+        drafts = DraftStore(app)
         videoCache = VideoCache(app, api, settings)
         repo = ReelRepository(
             api, BuildConfig.FEED_REPO, BuildConfig.FEED_CATEGORY,
@@ -67,7 +73,8 @@ object AppGraph {
             isGuest = { isGuest() },
             isMuted = { moderation.isMuted(it) },
         )
-        social = Social(repo, SavedStore(app, api))
+        social = Social(repo, SavedStore(app, api), reposts)
+        NotificationScheduler.sync(app, settings.notifications.value && !isGuest())
     }
 
     private val sessionScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
@@ -113,6 +120,7 @@ object AppGraph {
         if (!keepLocal) {
             // Hesaba ait kaydedilenler bulutta duruyor; telefondaki kopya başka hesaba karışmasın
             social.saved.clearLocal()
+            reposts.clearLocal()
             history.clear()
             tokens.lastLogin = null
         }
@@ -123,6 +131,7 @@ object AppGraph {
         val prev = tokens.lastLogin
         if (prev != null && !prev.equals(login, ignoreCase = true)) {
             social.saved.clearLocal()
+            reposts.clearLocal()
             history.clear()
         }
         tokens.lastLogin = login

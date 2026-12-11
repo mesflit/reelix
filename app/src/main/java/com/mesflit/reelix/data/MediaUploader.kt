@@ -63,8 +63,14 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
 
     data class Uploaded(val videoUrl: String, val thumbUrl: String?, val audioUrl: String? = null)
 
-    /** Videoyu, kapak resmini ve varsa ayrılmış ses dosyasını (.m4a) yükler. */
-    suspend fun upload(uri: Uri, login: String, audioUri: Uri? = null, onProgress: (Float) -> Unit): Uploaded {
+    /** Videoyu, kapak resmini (seçilen kareden) ve varsa ayrılmış ses dosyasını (.m4a) yükler. */
+    suspend fun upload(
+        uri: Uri,
+        login: String,
+        audioUri: Uri? = null,
+        coverTimeMs: Long = 1_000L,
+        onProgress: (Float) -> Unit,
+    ): Uploaded {
         val info = info(uri)
         if (info.size <= 0) throw appError(400, R.string.err_video_size_unknown)
         if (info.size > MAX_BYTES) throw appError(400, R.string.err_video_too_big, MAX_BYTES / 1024 / 1024)
@@ -82,7 +88,7 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
 
         // Kapak resmi (keşfet ızgarası ve profil için)
         val thumbUrl = runCatching {
-            val jpeg = thumbnail(uri) ?: return@runCatching null
+            val jpeg = thumbnail(uri, coverTimeMs) ?: return@runCatching null
             api.upload(base + "reel-$stamp.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
                 .str("browser_download_url")
         }.getOrNull()
@@ -171,11 +177,11 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         }
     }
 
-    private suspend fun thumbnail(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+    private suspend fun thumbnail(uri: Uri, timeMs: Long = 1_000L): ByteArray? = withContext(Dispatchers.IO) {
         val mmr = MediaMetadataRetriever()
         try {
             mmr.setDataSource(context, uri)
-            val frame = mmr.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val frame = mmr.getFrameAtTime(timeMs.coerceAtLeast(0L) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: mmr.frameAtTime ?: return@withContext null
             val scale = 540f / maxOf(frame.width, 1)
             val bmp = if (scale < 1f) {

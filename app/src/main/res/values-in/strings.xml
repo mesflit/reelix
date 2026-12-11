@@ -5,17 +5,23 @@
     <string name="activity_liked">menyukai reel Anda</string>
     <string name="activity_reacted">bereaksi %1$s pada reel Anda</string>
     <string name="add_audio">Tambah audio</string>
+    <string name="add_poll">Tambah polling</string>
+    <string name="add_poll_desc">Biarkan penonton memilih langsung di postingan</string>
     <string name="added_audio_volume">Audio tambahan</string>
     <string name="all_saved">Semua tersimpan</string>
     <string name="attach_image">Tambahkan foto atau GIF</string>
     <string name="audio_mixer">Mixer audio</string>
     <string name="audio_page_title">Audio</string>
     <string name="audio_start_point">Mulai dari %1$s</string>
+    <string name="audios_tab">Audio</string>
+    <string name="auto_scroll_off">Gulir otomatis · Mati</string>
+    <string name="auto_scroll_on">Gulir otomatis · Aktif</string>
     <string name="back">Kembali</string>
     <string name="cancel">Batal</string>
     <string name="caption">Keterangan</string>
     <string name="caption_hint">Gunakan #tagar dan @sebutan · %1$d/1000</string>
     <string name="change_audio">Ganti</string>
+    <string name="clean_mode">Tampilan bersih</string>
     <string name="clear">Hapus</string>
     <string name="clear_history">Hapus riwayat</string>
     <string name="clear_history_q">Hapus riwayat tontonan?</string>
@@ -26,6 +32,7 @@
     <string name="continue_as_guest">Lanjut tanpa masuk</string>
     <string name="copy">Salin</string>
     <string name="copy_link">Salin tautan</string>
+    <string name="cover_frame">Bingkai sampul</string>
     <string name="create">Buat</string>
     <string name="custom_audio_name">Nama audio (opsional)</string>
     <string name="delete">Hapus</string>
@@ -36,9 +43,16 @@
     <string name="delete_post_q">Hapus postingan ini?</string>
     <string name="download_photos">Unduh foto</string>
     <string name="download_video">Unduh video</string>
+    <string name="drafts">Draf</string>
+    <string name="drafts_count">Draf (%1$d)</string>
+    <string name="duet_pip">Gambar dalam gambar</string>
+    <string name="duet_remix">Duet / Remix</string>
+    <string name="duet_side_by_side">Berdampingan</string>
+    <string name="duet_with">Duet dengan @%1$s</string>
     <string name="edit_profile">Edit profil</string>
     <string name="empty_collection">Belum ada apa-apa di sini</string>
     <string name="empty_comments">Belum ada komentar. Jadilah yang pertama!</string>
+    <string name="empty_drafts">Belum ada draf tersimpan.</string>
     <string name="empty_feed">Belum ada reel. Bagikan yang pertama!</string>
     <string name="empty_following">Orang yang Anda ikuti belum memposting reel.\nTemukan akun baru di Jelajahi!</string>
     <string name="empty_following_guest">Masuk untuk melihat reel dari orang yang Anda ikuti.</string>
@@ -47,6 +61,7 @@
     <string name="empty_muted">Kamu belum menyembunyikan akun apa pun.</string>
     <string name="empty_my_reels">Anda belum membagikan reel.</string>
     <string name="empty_reels">Belum ada reel.</string>
+    <string name="empty_reposts">Belum ada repost.</string>
     <string name="empty_saved">Reel yang Anda simpan muncul di sini.</string>
     <string name="empty_saved_other">\@%1$s belum menyimpan apa pun.</string>
     <string name="err_audio_download">Gagal mengunduh audio</string>
@@ -88,6 +103,14 @@
     <string name="err_video_process">Video tidak dapat diproses</string>
     <string name="err_video_size_unknown">Tidak dapat membaca ukuran video.</string>
     <string name="err_video_too_big">Ukuran video maksimal %1$d MB.</string>
+    <string name="exit_clean_mode">Keluar tampilan bersih</string>
+    <string name="filter_bw">Hitam Putih</string>
+    <string name="filter_cinematic">Sinematik</string>
+    <string name="filter_cool">Dingin</string>
+    <string name="filter_none">Normal</string>
+    <string name="filter_retro">Retro</string>
+    <string name="filter_vivid">Cerah</string>
+    <string name="filter_warm">Hangat</string>
     <string name="follow">Ikuti</string>
     <string name="following_button">Mengikuti</string>
     <string name="gallery">Galeri</string>
@@ -113,18 +136,23 @@
     <string name="max_size">Hingga %1$d MB</string>
     <string name="more">selengkapnya</string>
     <string name="more_options">Opsi lainnya</string>
+    <string name="msg_auto_scroll_off">Gulir otomatis dimatikan</string>
+    <string name="msg_auto_scroll_on">Gulir otomatis diaktifkan</string>
     <string name="msg_cache_cleared">Cache video dibersihkan</string>
     <string name="msg_copied">Disalin</string>
     <string name="msg_deleted">Dihapus</string>
     <string name="msg_download_failed">Gagal mengunduh</string>
     <string name="msg_downloading">Mengunduh… (Film/Reelix)</string>
+    <string name="msg_draft_saved">Disimpan ke draf</string>
     <string name="msg_link_copied">Tautan disalin</string>
     <string name="msg_not_interested">Oke, kami akan menampilkan lebih sedikit reel seperti ini</string>
     <string name="msg_pinned">Disematkan di profilmu</string>
     <string name="msg_recommendations_reset">Rekomendasi diatur ulang</string>
     <string name="msg_reported">Terima kasih, laporan terkirim</string>
+    <string name="msg_reposted">Direpost</string>
     <string name="msg_saved">Disimpan</string>
     <string name="msg_unpinned">Sematan dilepas</string>
+    <string name="msg_unreposted">Repost dihapus</string>
     <string name="msg_unsaved">Dihapus dari tersimpan</string>
     <string name="mute_account">Sembunyikan @%1$s</string>
     <string name="muted_accounts">Akun tersembunyi</string>
@@ -151,6 +179,9 @@
     <string name="pin_to_profile">Sematkan di profil</string>
     <string name="play">Putar</string>
     <string name="playback_speed">Kecepatan putar</string>
+    <string name="poll_add_option">Tambah pilihan</string>
+    <string name="poll_option">Pilihan %1$d</string>
+    <string name="poll_question">Pertanyaan polling</string>
     <string name="popular">Populer</string>
     <string name="read_more">Baca selengkapnya</string>
     <string name="record">Rekam</string>
@@ -170,12 +201,17 @@
     <string name="report_public">Laporan dipublikasikan secara terbuka di GitHub dengan akunmu.</string>
     <string name="report_spam">Spam</string>
     <string name="report_violence">Kekerasan atau tindakan berbahaya</string>
+    <string name="repost">Repost</string>
+    <string name="reposted">Repost</string>
+    <string name="reposted_by">Direpost oleh @%1$s</string>
+    <string name="reposts_tab">Repost</string>
     <string name="reset">Atur ulang</string>
     <string name="reset_recommendations">Atur ulang rekomendasi</string>
     <string name="reset_recommendations_desc">Menghapus apa yang dipelajari feed Untuk Anda tentang kebiasaan menonton Anda di perangkat ini.</string>
     <string name="reset_recommendations_q">Atur ulang rekomendasi?</string>
     <string name="retry">Coba lagi</string>
     <string name="save">Simpan</string>
+    <string name="save_draft">Draf</string>
     <string name="save_to">Simpan ke</string>
     <string name="saved">Tersimpan</string>
     <string name="saved_public_note">Item tersimpan dan koleksi bersifat publik</string>
@@ -186,6 +222,8 @@
     <string name="settings">Setelan</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_appearance">Tampilan</string>
+    <string name="settings_auto_scroll">Gulir otomatis</string>
+    <string name="settings_auto_scroll_desc">Otomatis lanjut ke reel berikutnya saat video selesai</string>
     <string name="settings_data_saver">Penghemat data</string>
     <string name="settings_data_saver_desc">Di data seluler, jangan memuat video berikutnya lebih dulu dan gunakan buffer lebih kecil</string>
     <string name="settings_dynamic_color">Warna dinamis</string>
@@ -194,6 +232,8 @@
     <string name="settings_fill_video">Penuhi layar</string>
     <string name="settings_fill_video_desc">Pangkas tepi video agar memenuhi layar. Jika nonaktif, setiap video ditampilkan utuh.</string>
     <string name="settings_language">Bahasa</string>
+    <string name="settings_notifications">Notifikasi latar belakang</string>
+    <string name="settings_notifications_desc">Periksa suka dan komentar baru secara berkala</string>
     <string name="settings_source_code">Kode sumber</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_version">Versi %1$s</string>
@@ -227,6 +267,7 @@
     <string name="time_hours">%1$d j</string>
     <string name="time_minutes">%1$d mnt</string>
     <string name="time_now">baru saja</string>
+    <string name="trending_audios">Audio tren</string>
     <string name="trending_tags">Tagar populer</string>
     <string name="trim">Pangkas</string>
     <string name="unmute">Tampilkan</string>
@@ -239,8 +280,11 @@
     <string name="use_short">Pakai</string>
     <string name="video_error">Tidak dapat memutar video</string>
     <string name="video_error_desc">Periksa koneksi Anda</string>
+    <string name="video_filters">Filter warna</string>
     <string name="video_removed">Video ini telah dihapus</string>
     <string name="video_removed_desc">Orang yang membagikannya menghapus video</string>
+    <string name="video_text_hint">Ketik teks di atas video…</string>
+    <string name="video_text_overlay">Teks di video</string>
     <string name="watch_history">Riwayat tontonan</string>
     <string name="watch_history_desc">Reel yang kamu tonton di perangkat ini</string>
     <string name="write_comment">Tambahkan komentar…</string>
@@ -264,4 +308,12 @@
         <item>gaming</item>
         <item>musik</item>
     </string-array>
+    <plurals name="notif_count">
+        <item quantity="one">%1$d notifikasi baru</item>
+        <item quantity="other">%1$d notifikasi baru</item>
+    </plurals>
+    <plurals name="vote_count">
+        <item quantity="one">%1$s suara</item>
+        <item quantity="other">%1$s suara</item>
+    </plurals>
 </resources>

@@ -23,6 +23,30 @@ data class AudioSummary(
     val sampleReel: Reel,
 )
 
+/** Gönderi içi anket seçeneği (GitHub Discussion tepkisiyle oylanır). */
+data class PollOption(
+    val text: String,
+    val reaction: String,
+    val votes: Int = 0,
+    val voted: Boolean = false,
+)
+
+/** Gönderi içi anket (2-4 seçenek). */
+data class ReelPoll(
+    val question: String,
+    val options: List<PollOption>,
+) {
+    val totalVotes: Int get() = options.sumOf { it.votes }
+    val votedIndex: Int get() = options.indexOfFirst { it.voted }
+}
+
+/** Düet / Remix kaynak bilgisi. */
+data class RemixRef(
+    val author: String,
+    val repo: String?,
+    val number: Int,
+)
+
 data class Reel(
     val id: String,
     val number: Int,
@@ -50,6 +74,12 @@ data class Reel(
     val audioTitle: String? = null,
     /** Sesin başlangıç noktası (ms, fotoğraf gönderileri için) */
     val audioStartMs: Long = 0L,
+    /** Gönderi içi anket (isteğe bağlı) */
+    val poll: ReelPoll? = null,
+    /** Düet / Remix yapılan kaynak gönderi */
+    val remix: RemixRef? = null,
+    /** Takip akışında bir kullanıcı bu reeli yeniden paylaştıysa onun kullanıcı adı */
+    val repostedBy: String? = null,
 )
 
 /** Gönderinin durduğu depo ("owner/name"), Discussion linkinden çıkarılır. */
@@ -142,7 +172,10 @@ object ReelFormat {
     private val audioAuthorMarker = Regex("""<!--\s*audio-author:([^\s>]+?)\s*-->""")
     private val audioTitleMarker = Regex("""<!--\s*audio-title:(.+?)\s*-->""")
     private val audioStartMarker = Regex("""<!--\s*audio-start:(\d+)\s*-->""")
+    private val pollMarker = Regex("""<!--\s*poll:(.+?)\s*-->""")
+    private val remixMarker = Regex("""<!--\s*remix:([^\s>]+?)\s*-->""")
     const val AUDIO_NONE = "none"
+    val POLL_REACTIONS = listOf("THUMBS_UP", "LAUGH", "HOORAY", "ROCKET")
     private val attachment = Regex("""https://github\.com/user-attachments/assets/[0-9a-fA-F-]+""")
     private val direct = Regex("""https?://[^\s)"'<>]+?\.(mp4|webm|mov|m4v)(\?[^\s)"'<>]*)?""", RegexOption.IGNORE_CASE)
     private val html = Regex("""<video[^>]*>.*?</video>|<[^>]+>""", RegexOption.DOT_MATCHES_ALL)
@@ -175,6 +208,51 @@ object ReelFormat {
     fun extractAudioTitle(body: String): String? = audioTitleMarker.find(body)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
     fun extractAudioStart(body: String): Long = audioStartMarker.find(body)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
 
+    /** Anket tanımını (soru + seçenekler) ayıklar; oy sayıları GraphQL reactionGroups'tan eklenir. */
+    fun extractPollSpec(body: String): Pair<String, List<String>>? {
+        val raw = pollMarker.find(body)?.groupValues?.get(1)?.trim() ?: return null
+        val parts = raw.split('|').map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size < 3) return null
+        return parts[0] to parts.drop(1).take(POLL_REACTIONS.size)
+    }
+
+    /** Düet / Remix kaynağını ayıklar: `author/repo#number` veya `author#number`. */
+    fun extractRemix(body: String): RemixRef? {
+        val raw = remixMarker.find(body)?.groupValues?.get(1)?.trim() ?: return null
+        val num = raw.substringAfterLast('#', "").toIntOrNull() ?: return null
+        val left = raw.substringBeforeLast('#')
+        return if ('/' in left) {
+            val owner = left.substringBefore('/')
+            RemixRef(author = owner, repo = left, number = num)
+        } else {
+            RemixRef(author = left, repo = null, number = num)
+        }
+    }
+
+    private fun cleanPollPart(raw: String): String = raw
+        .replace(Regex("[\r\n\t]+"), " ")
+        .replace("|", "/")
+        .replace("-->", "")
+        .replace("<!--", "")
+        .trim()
+        .take(80)
+
+    private fun StringBuilder.appendPollAndRemix(
+        pollQuestion: String?,
+        pollOptions: List<String>,
+        remix: RemixRef?,
+    ) {
+        val q = pollQuestion?.let(::cleanPollPart).orEmpty()
+        val opts = pollOptions.map(::cleanPollPart).filter { it.isNotEmpty() }.take(POLL_REACTIONS.size)
+        if (q.isNotEmpty() && opts.size >= 2) {
+            append("\n<!-- poll:").append(q).append('|').append(opts.joinToString("|")).append(" -->")
+        }
+        if (remix != null && remix.number > 0) {
+            val target = remix.repo?.takeIf { it.isNotBlank() } ?: remix.author
+            append("\n<!-- remix:").append(target).append('#').append(remix.number).append(" -->")
+        }
+    }
+
     fun cleanAudioTitle(raw: String?): String? = raw
         ?.replace(Regex("[\r\n\t]+"), " ")
         ?.replace("-->", "")
@@ -206,6 +284,8 @@ object ReelFormat {
         audioAuthor: String? = null,
         audioTitle: String? = null,
         audioStartMs: Long = 0L,
+        pollQuestion: String? = null,
+        pollOptions: List<String> = emptyList(),
     ): String = buildString {
         if (caption.isNotBlank()) append(caption.trim()).append("\n\n")
         photos.forEach { append("![photo](").append(it).append(")\n") }
@@ -213,6 +293,7 @@ object ReelFormat {
         photos.forEach { append("<!-- photo:").append(it).append(" -->\n") }
         append(langTag().trim())
         appendAudioTags(audioUrl, audioAuthor, audioTitle, audioStartMs)
+        appendPollAndRemix(pollQuestion, pollOptions, null)
     }.trimEnd()
 
     fun caption(body: String): String = body
@@ -223,6 +304,8 @@ object ReelFormat {
         .replace(audioAuthorMarker, "")
         .replace(audioTitleMarker, "")
         .replace(audioStartMarker, "")
+        .replace(pollMarker, "")
+        .replace(remixMarker, "")
         .replace(langMarker, "")
         .replace(mdImage, "")
         .replace(attachment, "")
@@ -262,6 +345,9 @@ object ReelFormat {
         audioUrl: String? = null,
         audioAuthor: String? = null,
         audioTitle: String? = null,
+        pollQuestion: String? = null,
+        pollOptions: List<String> = emptyList(),
+        remix: RemixRef? = null,
     ): String = buildString {
         if (caption.isNotBlank()) {
             append(caption.trim())
@@ -272,6 +358,7 @@ object ReelFormat {
         append("<!-- reel:").append(videoUrl).append(" -->")
         if (thumbUrl != null) append("\n<!-- thumb:").append(thumbUrl).append(" -->")
         appendAudioTags(audioUrl, audioAuthor, audioTitle)
+        appendPollAndRemix(pollQuestion, pollOptions, remix)
         append(langTag())
     }
 

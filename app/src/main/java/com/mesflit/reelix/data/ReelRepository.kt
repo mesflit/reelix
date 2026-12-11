@@ -282,7 +282,19 @@ class ReelRepository(
         val set = valid.mapTo(HashSet()) { it.lowercase() }
         val fromIndex = runCatching { index().chrono(300).first }.getOrDefault(emptyList())
             .filter { it.author.lowercase() in set && it.id !in out }
-        return liveViews(withViews((out.values + live(fromIndex.take(50))).sortedByDescending { it.createdAt }))
+        // Takip edilenlerin yeniden paylaşımları (reposts.json, API kotası harcamaz)
+        val reposts = kotlinx.coroutines.coroutineScope {
+            valid.take(15).map { login ->
+                async {
+                    runCatching { AppGraph.reposts.loadPublic(login).take(5) }.getOrDefault(emptyList())
+                        .map { it.copy(repostedBy = login) }
+                }
+            }.flatMap { it.await() }
+        }.filter { visible(it) && it.id !in out }
+        val repostedByMap = reposts.associate { it.id to it.repostedBy }
+        val liveReposts = live(reposts.distinctBy { it.id }.take(25))
+            .map { it.copy(repostedBy = repostedByMap[it.id]) }
+        return liveViews(withViews((out.values + live(fromIndex.take(50)) + liveReposts).distinctBy { it.id }.sortedByDescending { it.createdAt }))
     }
 
     /** Paylaşılan linkteki reel. [repo] yoksa eski ortak depo (#/r/123). */
@@ -308,8 +320,24 @@ class ReelRepository(
 
     private fun parseReel(n: JsonObject): Reel {
         val body = n.str("body").orEmpty()
-        val heart = n.arr("reactionGroups").objects().firstOrNull { it.str("content") == "HEART" }
+        val groups = n.arr("reactionGroups").objects()
+        val heart = groups.firstOrNull { it.str("content") == "HEART" }
         val author = n.obj("author")
+        val poll = ReelFormat.extractPollSpec(body)?.let { (q, opts) ->
+            ReelPoll(
+                question = q,
+                options = opts.mapIndexed { i, text ->
+                    val code = ReelFormat.POLL_REACTIONS[i]
+                    val g = groups.firstOrNull { it.str("content") == code }
+                    PollOption(
+                        text = text,
+                        reaction = code,
+                        votes = g?.obj("reactors")?.int("totalCount") ?: 0,
+                        voted = g?.bool("viewerHasReacted") == true,
+                    )
+                },
+            )
+        }
         return Reel(
             id = n.str("id")!!,
             number = n.int("number") ?: 0,
@@ -330,6 +358,8 @@ class ReelRepository(
             audioAuthor = ReelFormat.extractAudioAuthor(body),
             audioTitle = ReelFormat.extractAudioTitle(body),
             audioStartMs = ReelFormat.extractAudioStart(body),
+            poll = poll,
+            remix = ReelFormat.extractRemix(body),
         )
     }
 
@@ -588,6 +618,33 @@ class ReelRepository(
         )
     }
 
+    /** Ankette oy verir veya oyunu değiştirir (GitHub Discussion tepkileriyle). */
+    suspend fun votePoll(subjectId: String, oldReaction: String?, newReaction: String?) {
+        if (isGuest()) loginRequired()
+        if (oldReaction != null && oldReaction in ReelFormat.POLL_REACTIONS) {
+            runCatching {
+                api.graphql(
+                    """
+                    mutation(${D}id: ID!) {
+                      removeReaction(input: { subjectId: ${D}id, content: $oldReaction }) { reaction { content } }
+                    }
+                    """.trimIndent(),
+                    mapOf("id" to subjectId),
+                )
+            }
+        }
+        if (newReaction != null && newReaction in ReelFormat.POLL_REACTIONS) {
+            api.graphql(
+                """
+                mutation(${D}id: ID!) {
+                  addReaction(input: { subjectId: ${D}id, content: $newReaction }) { reaction { content } }
+                }
+                """.trimIndent(),
+                mapOf("id" to subjectId),
+            )
+        }
+    }
+
     private val commentFields = """
         id body createdAt author { login avatarUrl }
         reactionGroups { content viewerHasReacted reactors { totalCount } }
@@ -747,7 +804,7 @@ class ReelRepository(
         }
     }
 
-    /** Fotoğraf gönderisi (1-10 fotoğraf, isteğe bağlı sesle) açar. */
+    /** Fotoğraf gönderisi (1-10 fotoğraf, isteğe bağlı ses ve anketle) açar. */
     suspend fun createPhotoPost(
         caption: String,
         photos: List<String>,
@@ -756,6 +813,8 @@ class ReelRepository(
         audioAuthor: String? = null,
         audioTitle: String? = null,
         audioStartMs: Long = 0L,
+        pollQuestion: String? = null,
+        pollOptions: List<String> = emptyList(),
     ): String {
         if (isGuest()) loginRequired()
         val m = postTarget(login)
@@ -772,7 +831,7 @@ class ReelRepository(
                 "repo" to m.repoId,
                 "cat" to m.categoryId,
                 "title" to ReelFormat.title(caption, login),
-                "body" to ReelFormat.photoBody(caption, photos, audioUrl, audioAuthor, audioTitle, audioStartMs),
+                "body" to ReelFormat.photoBody(caption, photos, audioUrl, audioAuthor, audioTitle, audioStartMs, pollQuestion, pollOptions),
             ),
         )
         ping()
@@ -788,6 +847,9 @@ class ReelRepository(
         audioUrl: String? = null,
         audioAuthor: String? = null,
         audioTitle: String? = null,
+        pollQuestion: String? = null,
+        pollOptions: List<String> = emptyList(),
+        remix: RemixRef? = null,
     ): String {
         if (isGuest()) loginRequired()
         val m = postTarget(login)
@@ -804,7 +866,7 @@ class ReelRepository(
                 "repo" to m.repoId,
                 "cat" to m.categoryId,
                 "title" to ReelFormat.title(caption, login),
-                "body" to ReelFormat.body(caption, videoUrl, thumbUrl, audioUrl, audioAuthor, audioTitle),
+                "body" to ReelFormat.body(caption, videoUrl, thumbUrl, audioUrl, audioAuthor, audioTitle, pollQuestion, pollOptions, remix),
             ),
         )
         ping()

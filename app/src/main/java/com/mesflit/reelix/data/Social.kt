@@ -23,6 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 class Social(
     private val repo: ReelRepository,
     val saved: SavedStore,
+    val reposts: RepostStore,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -63,8 +64,11 @@ class Social(
     }
 
     fun load() {
-        // Giriş yapılmışsa kaydedilenleri buluttaki collections.json ile eşitle
-        if (!AppGraph.isGuest()) scope.launch { runCatching { saved.sync() } }
+        // Giriş yapılmışsa kaydedilenleri ve yeniden paylaşılanları bulutla eşitle
+        if (!AppGraph.isGuest()) {
+            scope.launch { runCatching { saved.sync() } }
+            scope.launch { runCatching { reposts.sync() } }
+        }
         if (AppGraph.isGuest()) {
             _followingLoaded.value = true
             return
@@ -118,5 +122,11 @@ class Social(
     fun toggleSave(reel: Reel) {
         val now = saved.toggle(reel)
         message(if (now) R.string.msg_saved else R.string.msg_unsaved)
+    }
+
+    fun toggleRepost(reel: Reel) {
+        if (needsLogin()) return
+        val now = reposts.toggle(reel)
+        message(if (now) R.string.msg_reposted else R.string.msg_unreposted)
     }
 }

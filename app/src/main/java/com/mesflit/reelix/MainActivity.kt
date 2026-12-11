@@ -218,6 +218,7 @@ private fun Root() {
             is Route.Login -> LoginScreen(onSkip = nav::pop)
             is Route.Upload -> UploadScreen(
                 initialAudio = route.initialAudio,
+                initialDuet = route.duetSource,
                 onBack = nav::pop,
                 onDone = {
                     nav.pop()

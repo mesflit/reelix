@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -73,7 +74,9 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
     val following by social.following.collectAsState()
     val followingLoaded by social.followingLoaded.collectAsState()
     val mySaved by social.saved.data.collectAsState()
+    val myReposts by social.reposts.items.collectAsState()
     var otherSaved by remember(login) { mutableStateOf<com.mesflit.reelix.data.SavedData?>(null) }
+    var otherReposts by remember(login) { mutableStateOf<List<Reel>?>(null) }
     var newCollection by remember { mutableStateOf(false) }
 
     var profile by remember(login) { mutableStateOf<Profile?>(null) }
@@ -105,16 +108,22 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
     // Takip durumu: yerel liste anında güncellenir; yüklenmediyse sunucu yanıtı
     val isFollowing = if (followingLoaded) following.any { it.equals(login, true) } else p?.viewerIsFollowing == true
     val followerDelta = if (p != null && followingLoaded && isFollowing != p.viewerIsFollowing) (if (isFollowing) 1 else -1) else 0
-    // Kaydedilenler herkese açık: kendi profilinde telefondaki veri, başkasınınkinde collections.json
+    // Kaydedilenler ve yeniden paylaşılanlar herkese açık
     if (!isMe && p != null) LaunchedEffect(login) {
         otherSaved = runCatching { social.saved.loadPublic(login) }.getOrNull() ?: com.mesflit.reelix.data.SavedData()
+        otherReposts = runCatching { social.reposts.loadPublic(login) }.getOrDefault(emptyList())
     }
     val savedData = if (isMe) mySaved else otherSaved
+    val repostsList = if (isMe) myReposts else otherReposts
     // Sabitlenen reeller en üstte (sabitleme sırasıyla)
     val pinnedIds = savedData?.pinned.orEmpty()
-    val shown: List<Reel> = if (tab == 1) emptyList() else reels.orEmpty().let { all ->
-        val byId = all.associateBy { it.id }
-        pinnedIds.mapNotNull { byId[it] } + all.filterNot { it.id in pinnedIds }
+    val shown: List<Reel> = when (tab) {
+        0 -> reels.orEmpty().let { all ->
+            val byId = all.associateBy { it.id }
+            pinnedIds.mapNotNull { byId[it] } + all.filterNot { it.id in pinnedIds }
+        }
+        1 -> repostsList.orEmpty()
+        else -> emptyList()
     }
 
     Scaffold(
@@ -242,13 +251,18 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                             )
                             Tab(
                                 selected = tab == 1, onClick = { tab = 1 },
+                                icon = { Icon(Icons.Filled.Repeat, null) },
+                                text = { Text(stringResource(R.string.reposts_tab)) },
+                            )
+                            Tab(
+                                selected = tab == 2, onClick = { tab = 2 },
                                 icon = { Icon(Icons.Filled.BookmarkBorder, null) },
                                 text = { Text(stringResource(R.string.saved_tab)) },
                             )
                         }
                     }
                 }
-                if (tab == 1) {
+                if (tab == 2) {
                     val d = savedData
                     when {
                         d == null -> item(span = { GridItemSpan(maxLineSpan) }) {
@@ -270,6 +284,31 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                                 d, isMe,
                                 onOpen = { id -> nav.push(Route.Collection(login, id)) },
                                 onNew = { newCollection = true },
+                            )
+                        }
+                    }
+                }
+                if (tab == 1 && repostsList == null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(40.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                    }
+                }
+                if (tab == 1 && repostsList != null && repostsList.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(40.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                Icons.Filled.Repeat, null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(48.dp),
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                stringResource(R.string.empty_reposts),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -299,7 +338,7 @@ fun ProfileScreen(login: String, onBack: (() -> Unit)?) {
                         }
                     }
                 }
-                reelTiles(shown, pinned = pinnedIds.toSet()) { i -> nav.viewer(shown, i) }
+                reelTiles(shown, pinned = if (tab == 0) pinnedIds.toSet() else emptySet()) { i -> nav.viewer(shown, i) }
             }
         }
     }

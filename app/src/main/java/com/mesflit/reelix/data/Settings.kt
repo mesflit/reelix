@@ -33,9 +33,27 @@ class SettingsStore(context: Context) {
     private val _fillVideos = MutableStateFlow(prefs.getBoolean("fill_videos", false))
     val fillVideos: StateFlow<Boolean> = _fillVideos
 
+    /** Video bitince bir sonraki reele kendiliğinden geç */
+    private val _autoScroll = MutableStateFlow(prefs.getBoolean("auto_scroll", false))
+    val autoScroll: StateFlow<Boolean> = _autoScroll
+
+    /** Arka planda beğeni ve yorum bildirimleri */
+    private val _notifications = MutableStateFlow(prefs.getBoolean("notifications", false))
+    val notifications: StateFlow<Boolean> = _notifications
+
     fun setFillVideos(on: Boolean) {
         prefs.edit().putBoolean("fill_videos", on).apply()
         _fillVideos.value = on
+    }
+
+    fun setAutoScroll(on: Boolean) {
+        prefs.edit().putBoolean("auto_scroll", on).apply()
+        _autoScroll.value = on
+    }
+
+    fun setNotifications(on: Boolean) {
+        prefs.edit().putBoolean("notifications", on).apply()
+        _notifications.value = on
     }
 
     fun setDataSaver(on: Boolean) {
