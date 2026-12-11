@@ -5,12 +5,22 @@ import android.os.SystemClock
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.filled.MusicNote
+import com.mesflit.reelix.data.AudioTrack
+import com.mesflit.reelix.data.ReelFormat
+import com.mesflit.reelix.data.audio
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -157,7 +167,8 @@ object ReelOps {
                 AppGraph.social.message(R.string.msg_deleted)
                 val up = AppGraph.uploader(context)
                 val login = AppGraph.social.me.value ?: up.login()
-                runCatching { up.deleteMedia(login, listOfNotNull(reel.videoUrl, reel.thumbUrl) + reel.photos) }
+                val ownAudio = reel.audioUrl.takeIf { it != null && it != ReelFormat.AUDIO_NONE && reel.audio?.isOriginal == true }
+                runCatching { up.deleteMedia(login, listOfNotNull(reel.videoUrl, reel.thumbUrl, ownAudio) + reel.photos) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -213,9 +224,6 @@ fun ReelPager(
     val pausedNow by rememberUpdatedState(paused)
     val muted = PlayerPrefs.muted
     LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
-    LaunchedEffect(PlayerPrefs.speed, PlayerPrefs.boosting) {
-        player.setPlaybackSpeed(if (PlayerPrefs.boosting) 2f else PlayerPrefs.speed)
-    }
 
     var videoAspect by remember { mutableStateOf<Float?>(null) }
     // Oynatma hatası: (reel id, video silinmiş mi)
@@ -229,6 +237,8 @@ fun ReelPager(
 
             override fun onPlayerError(error: PlaybackException) {
                 val reel = pagerRef[0] ?: return
+                // Fotoğraf gönderisinde arka plan sesi yüklenemezse fotoğrafları gizleme
+                if (reel.videoUrl == null) return
                 val gone = error.isGone()
                 if (gone) AppGraph.interactions.markDead(reel.id)
                 failure = reel.id to gone
@@ -268,6 +278,10 @@ fun ReelPager(
     val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, (reels.size - 1).coerceAtLeast(0))) { reels.size }
     val current = reels.getOrNull(pager.settledPage)
     pagerRef[0] = current
+    LaunchedEffect(PlayerPrefs.speed, PlayerPrefs.boosting, current?.videoUrl) {
+        // Fotoğraf gönderilerindeki arka plan sesi her zaman normal hızda (1×) çalsın
+        player.setPlaybackSpeed(if (current?.videoUrl == null) 1f else if (PlayerPrefs.boosting) 2f else PlayerPrefs.speed)
+    }
     var commentsFor by remember { mutableStateOf<Reel?>(null) }
     var savingFor by remember { mutableStateOf<Reel?>(null) }
     var retryTick by remember { mutableStateOf(0) }
@@ -303,7 +317,7 @@ fun ReelPager(
     }
     DisposableEffect(Unit) { onDispose { flushView() } }
 
-    LaunchedEffect(current?.id, current?.videoUrl, retryTick) {
+    LaunchedEffect(current?.id, current?.videoUrl, current?.audio?.url, retryTick) {
         failure = null
         flushView()
         watching.reel = current
@@ -311,18 +325,35 @@ fun ReelPager(
         paused = false
         videoAspect = null
         val url = current?.videoUrl
-        if (url == null) {
-            player.stop()
-            player.clearMediaItems()
-        } else {
+        val photoAudio = if (url == null && current?.photos?.isNotEmpty() == true) current.audio else null
+        if (url != null) {
             player.setMediaItem(MediaItem.fromUri(url))
             player.prepare()
             player.play()
+        } else if (photoAudio != null) {
+            val item = MediaItem.Builder()
+                .setUri(photoAudio.url)
+                .apply {
+                    if (photoAudio.startMs > 0L) {
+                        setClippingConfiguration(
+                            MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs(photoAudio.startMs)
+                                .build(),
+                        )
+                    }
+                }
+                .build()
+            player.setMediaItem(item)
+            player.prepare()
+            player.play()
+        } else {
+            player.stop()
+            player.clearMediaItems()
         }
     }
 
-    // Sıradaki reelin başını önden indir (geçiş anında başlasın)
-    val nextUrl = reels.getOrNull(pager.settledPage + 1)?.videoUrl
+    // Sıradaki reelin (veya fotoğraf sesinin) başını önden indir (geçiş anında başlasın)
+    val nextUrl = reels.getOrNull(pager.settledPage + 1)?.let { it.videoUrl ?: it.audio?.url }
     LaunchedEffect(nextUrl) {
         nextUrl?.let { AppGraph.videoCache.preload(it) }
     }
@@ -406,6 +437,8 @@ fun ReelPager(
                             null -> social.message(R.string.err_pin_limit, com.mesflit.reelix.data.SavedStore.MAX_PINNED)
                         }
                     },
+                    audio = { nav.audio(it) },
+                    useAudio = { if (!social.needsLogin()) nav.upload(it) },
                 ),
             )
         }
@@ -445,6 +478,8 @@ class ReelPageActions(
     val copyLink: () -> Unit,
     val delete: () -> Unit,
     val togglePin: () -> Unit,
+    val audio: (AudioTrack) -> Unit,
+    val useAudio: (AudioTrack) -> Unit,
 )
 
 enum class Failure { GONE, ERROR }
@@ -555,10 +590,15 @@ private fun ReelPage(
                 modifier = Modifier.fillMaxSize(),
             )
         } else if (reel.photos.isNotEmpty()) {
-            PhotoCarousel(reel.photos, onDoubleTap = {
-                burst = true
-                actions.doubleTapLike()
-            })
+            PhotoCarousel(
+                photos = reel.photos,
+                hasAudio = reel.audio != null,
+                onTap = actions.togglePause,
+                onDoubleTap = {
+                    burst = true
+                    actions.doubleTapLike()
+                },
+            )
         } else {
             Column(
                 Modifier.align(Alignment.Center).padding(32.dp),
@@ -656,8 +696,10 @@ private fun ReelPage(
             Icon(Icons.Filled.Favorite, null, tint = Pink, modifier = Modifier.size(120.dp))
         }
 
-        // Ses düğmesi (sağ üst, sekmelerin altında) — sadece videolarda
-        if (reel.videoUrl != null) IconButton(
+        val track = reel.audio
+
+        // Ses düğmesi (sağ üst, sekmelerin altında) — videolarda ve sesli fotoğraflarda
+        if (reel.videoUrl != null || track != null) IconButton(
             onClick = actions.mute,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -737,6 +779,27 @@ private fun ReelPage(
                     )
                 }
             }
+            if (track != null) {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .clickable { actions.audio(track) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Filled.MusicNote, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                    Text(
+                        audioDisplayName(track),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(),
+                    )
+                }
+            }
         }
 
         // Sağ aksiyon sütunu
@@ -786,6 +849,9 @@ private fun ReelPage(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     MenuItem(stringResource(if (reel.photos.isNotEmpty()) R.string.download_photos else R.string.download_video), Icons.Filled.Download) { menu = false; actions.download() }
                     MenuItem(stringResource(R.string.copy_link), Icons.Filled.Link) { menu = false; actions.copyLink() }
+                    if (track != null) {
+                        MenuItem(stringResource(R.string.use_audio), Icons.Filled.MusicNote) { menu = false; actions.useAudio(track) }
+                    }
                     if (reel.videoUrl != null) {
                         MenuItem(
                             stringResource(R.string.playback_speed) + " · " + speedLabel(PlayerPrefs.speed),
@@ -813,6 +879,13 @@ private fun ReelPage(
                         }
                     }
                 }
+            }
+            if (track != null) {
+                SpinningAudioDisc(
+                    coverUrl = track.coverUrl,
+                    spinning = active && !paused,
+                    onClick = { actions.audio(track) },
+                )
             }
         }
 
@@ -854,9 +927,14 @@ private fun VideoSize.displayAspect(): Float? {
     return if (rotated) h / w else w / h
 }
 
-/** Fotoğraf gönderisi: yana kaydırılan fotoğraflar + sayfa noktaları. Çift dokunuş beğenir. */
+/** Fotoğraf gönderisi: yana kaydırılan fotoğraflar + sayfa noktaları. Tek dokunuş sesi duraklatır, çift dokunuş beğenir. */
 @Composable
-private fun PhotoCarousel(photos: List<String>, onDoubleTap: () -> Unit) {
+private fun PhotoCarousel(
+    photos: List<String>,
+    hasAudio: Boolean,
+    onTap: () -> Unit,
+    onDoubleTap: () -> Unit,
+) {
     val state = androidx.compose.foundation.pager.rememberPagerState { photos.size }
     Box(Modifier.fillMaxSize()) {
         androidx.compose.foundation.pager.HorizontalPager(
@@ -870,7 +948,12 @@ private fun PhotoCarousel(photos: List<String>, onDoubleTap: () -> Unit) {
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onDoubleTap() }) },
+                    .pointerInput(hasAudio) {
+                        detectTapGestures(
+                            onTap = if (hasAudio) ({ onTap() }) else null,
+                            onDoubleTap = { onDoubleTap() },
+                        )
+                    },
             )
         }
         if (photos.size > 1) {
@@ -901,6 +984,40 @@ private fun PhotoCarousel(photos: List<String>, onDoubleTap: () -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** Sağ alttaki dönen plak/ses kapağı simgesi (TikTok/Instagram tarzı). */
+@Composable
+private fun SpinningAudioDisc(coverUrl: String?, spinning: Boolean, onClick: () -> Unit) {
+    val angle = remember { Animatable(0f) }
+    LaunchedEffect(spinning) {
+        while (spinning) {
+            angle.animateTo(
+                targetValue = angle.value + 360f,
+                animationSpec = tween(durationMillis = 6000, easing = LinearEasing),
+            )
+        }
+    }
+    Box(
+        Modifier
+            .size(44.dp)
+            .graphicsLayer { rotationZ = angle.value }
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF1A1A22), Color(0xFF2E2E3A), Color(0xFF14141A)),
+                ),
+            )
+            .border(1.5.dp, Color.White.copy(alpha = 0.75f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (coverUrl != null) {
+            Avatar(coverUrl, 26.dp, Modifier.border(1.dp, Color.Black.copy(alpha = 0.6f), CircleShape))
+        } else {
+            Icon(Icons.Filled.MusicNote, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
 }

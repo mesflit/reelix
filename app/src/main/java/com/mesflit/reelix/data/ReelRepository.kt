@@ -326,6 +326,10 @@ class ReelRepository(
             liked = heart?.bool("viewerHasReacted") == true,
             comments = n.obj("comments")?.int("totalCount") ?: 0,
             closed = n.bool("closed") == true || ReelFormat.isDeleted(body),
+            audioUrl = ReelFormat.extractAudio(body),
+            audioAuthor = ReelFormat.extractAudioAuthor(body),
+            audioTitle = ReelFormat.extractAudioTitle(body),
+            audioStartMs = ReelFormat.extractAudioStart(body),
         )
     }
 
@@ -412,6 +416,56 @@ class ReelRepository(
             searchDiscussions("author:$login sort:created-desc", 60).objects().filter(::accept).map(::parseReel)
         }.getOrDefault(emptyList())
         return liveViews(withViews((own + legacy).distinctBy { it.id }.filter(::visible).sortedByDescending { it.createdAt }))
+    }
+
+    /** Aynı sesi kullanan tüm gönderileri getirir (orijinal gönderi en başta). */
+    suspend fun reelsByAudio(audioUrl: String): List<Reel> {
+        val fromIndex = runCatching { index().loaded(30) }.getOrDefault(emptyList())
+        val mine = if (!isGuest()) {
+            runCatching { repoDiscussions(viewerLogin(), 20).map(::parseReel) }.getOrDefault(emptyList())
+        } else emptyList()
+        val matched = (mine + fromIndex)
+            .distinctBy { it.id }
+            .filter { visible(it) && it.audio?.url == audioUrl }
+        val refreshed = if (!isGuest() && matched.isNotEmpty()) {
+            liveViews(withViews(live(matched.take(60))))
+        } else matched
+        return refreshed.sortedWith(
+            compareByDescending<Reel> { it.audio?.isOriginal == true }
+                .thenByDescending { it.createdAt },
+        )
+    }
+
+    /** Akışta mevcut tüm kullanılabilir sesleri (kullanım sayısıyla birlikte) listeler. */
+    suspend fun availableAudios(query: String = ""): List<AudioSummary> {
+        val fromIndex = runCatching { index().loaded(14) }.getOrDefault(emptyList())
+        val mine = if (!isGuest()) {
+            runCatching { repoDiscussions(viewerLogin(), 20).map(::parseReel) }.getOrDefault(emptyList())
+        } else emptyList()
+        val all = (mine + fromIndex)
+            .distinctBy { it.id }
+            .filter { visible(it) && it.audio != null }
+        val term = query.trim().lowercase()
+        return all.groupBy { it.audio!!.url }
+            .mapNotNull { (_, reels) ->
+                val orig = reels.firstOrNull { it.audio?.isOriginal == true }
+                val sample = orig ?: reels.firstOrNull() ?: return@mapNotNull null
+                val base = orig?.audio ?: sample.audio ?: return@mapNotNull null
+                val title = base.title ?: reels.firstNotNullOfOrNull { it.audio?.title }
+                val cover = orig?.avatarUrl ?: orig?.thumbUrl ?: base.coverUrl
+                val track = base.copy(title = title, coverUrl = cover, startMs = 0L)
+                AudioSummary(track = track, useCount = reels.size, sampleReel = sample)
+            }
+            .filter { s ->
+                term.isEmpty() ||
+                    s.track.author.lowercase().contains(term) ||
+                    s.track.title?.lowercase()?.contains(term) == true ||
+                    s.sampleReel.caption.lowercase().contains(term)
+            }
+            .sortedWith(
+                compareByDescending<AudioSummary> { it.useCount }
+                    .thenByDescending { it.sampleReel.createdAt },
+            )
     }
 
     suspend fun searchUsers(text: String): List<UserHit> {
@@ -693,8 +747,16 @@ class ReelRepository(
         }
     }
 
-    /** Fotoğraf gönderisi (1-10 fotoğraf) açar. */
-    suspend fun createPhotoPost(caption: String, photos: List<String>, login: String): String {
+    /** Fotoğraf gönderisi (1-10 fotoğraf, isteğe bağlı sesle) açar. */
+    suspend fun createPhotoPost(
+        caption: String,
+        photos: List<String>,
+        login: String,
+        audioUrl: String? = null,
+        audioAuthor: String? = null,
+        audioTitle: String? = null,
+        audioStartMs: Long = 0L,
+    ): String {
         if (isGuest()) loginRequired()
         val m = postTarget(login)
         val d = api.graphql(
@@ -710,7 +772,7 @@ class ReelRepository(
                 "repo" to m.repoId,
                 "cat" to m.categoryId,
                 "title" to ReelFormat.title(caption, login),
-                "body" to ReelFormat.photoBody(caption, photos),
+                "body" to ReelFormat.photoBody(caption, photos, audioUrl, audioAuthor, audioTitle, audioStartMs),
             ),
         )
         ping()
@@ -718,7 +780,15 @@ class ReelRepository(
     }
 
     /** Yeni reel Discussion'ı açar, URL'sini döner. */
-    suspend fun createReel(caption: String, videoUrl: String, thumbUrl: String?, login: String): String {
+    suspend fun createReel(
+        caption: String,
+        videoUrl: String,
+        thumbUrl: String?,
+        login: String,
+        audioUrl: String? = null,
+        audioAuthor: String? = null,
+        audioTitle: String? = null,
+    ): String {
         if (isGuest()) loginRequired()
         val m = postTarget(login)
         val d = api.graphql(
@@ -734,7 +804,7 @@ class ReelRepository(
                 "repo" to m.repoId,
                 "cat" to m.categoryId,
                 "title" to ReelFormat.title(caption, login),
-                "body" to ReelFormat.body(caption, videoUrl, thumbUrl),
+                "body" to ReelFormat.body(caption, videoUrl, thumbUrl, audioUrl, audioAuthor, audioTitle),
             ),
         )
         ping()

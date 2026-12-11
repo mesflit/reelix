@@ -2,12 +2,14 @@ package com.mesflit.reelix.ui
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.mesflit.reelix.data.AudioTrack
 import com.mesflit.reelix.data.Reel
 
 enum class Tab { HOME, EXPLORE, INBOX, ME }
 
 sealed interface Route {
-    data object Upload : Route
+    data class Upload(val initialAudio: AudioTrack? = null) : Route
+    data class Audio(val track: AudioTrack) : Route
     data class Profile(val login: String) : Route
     data class Viewer(val reels: List<Reel>, val start: Int) : Route
     data object Settings : Route
@@ -36,6 +38,8 @@ class Navigator {
     fun profile(login: String) = push(Route.Profile(login))
     fun tag(tag: String) = push(Route.Search("#$tag"))
     fun viewer(reels: List<Reel>, start: Int) = push(Route.Viewer(reels, start))
+    fun audio(track: AudioTrack) = push(Route.Audio(track))
+    fun upload(audio: AudioTrack? = null) = push(Route.Upload(audio))
 }
 
 val LocalNav = staticCompositionLocalOf<Navigator> { error("Navigator yok") }

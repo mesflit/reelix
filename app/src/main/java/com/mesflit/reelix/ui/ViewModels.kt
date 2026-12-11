@@ -14,10 +14,12 @@ import com.mesflit.reelix.R
 import com.mesflit.reelix.data.appError
 import com.mesflit.reelix.data.Activity
 import com.mesflit.reelix.data.AppGraph
+import com.mesflit.reelix.data.AudioTrack
 import com.mesflit.reelix.data.DeviceFlow
 import com.mesflit.reelix.data.FeedAlgorithm
 import com.mesflit.reelix.data.MediaUploader
 import com.mesflit.reelix.data.Reel
+import com.mesflit.reelix.data.ReelFormat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -293,6 +295,15 @@ data class UploadState(
     /** Yüklemeden önce 720p'ye sıkıştır */
     val compress: Boolean = true,
     val sizeBytes: Long = -1,
+    /** Başka bir gönderiden seçilen ses (video veya fotoğraf gönderisi için) */
+    val selectedAudio: AudioTrack? = null,
+    val audioDurationMs: Long = 0L,
+    val audioStartMs: Long = 0L,
+    /** Ses mikseri (video + seçili ses): orijinal video sesi ve eklenen ses (0..1) */
+    val originalVolume: Float = 0f,
+    val addedVolume: Float = 1f,
+    /** Orijinal video paylaşılırken sese verilecek isteğe bağlı özel ad */
+    val customAudioTitle: String = "",
 ) {
     val trimmed: Boolean get() = durationMs > 0 && (trimStart > 0 || trimEnd < durationMs)
 }
@@ -329,9 +340,9 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Sıkıştırma/kırpma kapalıyken dosya sınırı aşıyorsa hata */
+    /** Sıkıştırma/kırpma/ses miksleme kapalıyken dosya sınırı aşıyorsa hata */
     private fun sizeError(s: UploadState): Throwable? =
-        if (!s.compress && !s.trimmed && s.sizeBytes > MediaUploader.MAX_BYTES) {
+        if (!s.compress && !s.trimmed && s.selectedAudio == null && s.sizeBytes > MediaUploader.MAX_BYTES) {
             appError(400, R.string.err_video_too_big, MediaUploader.MAX_BYTES / 1024 / 1024)
         } else null
 
@@ -342,6 +353,36 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
         val b = end.coerceIn(a, it.durationMs)
         val s = it.copy(trimStart = a, trimEnd = b)
         s.copy(error = sizeError(s))
+    }
+
+    fun selectAudio(track: AudioTrack?) = _state.update {
+        val s = it.copy(
+            selectedAudio = track?.copy(startMs = 0L),
+            audioDurationMs = 0L,
+            audioStartMs = 0L,
+            originalVolume = 0f,
+            addedVolume = 1f,
+        )
+        s.copy(error = sizeError(s))
+    }
+
+    fun setAudioDuration(durationMs: Long) = _state.update {
+        val d = durationMs.coerceAtLeast(0L)
+        val maxStart = (d - 1000L).coerceAtLeast(0L)
+        it.copy(audioDurationMs = d, audioStartMs = it.audioStartMs.coerceIn(0L, maxStart))
+    }
+
+    fun setAudioStart(startMs: Long) = _state.update {
+        val maxStart = (it.audioDurationMs - 1000L).coerceAtLeast(0L)
+        it.copy(audioStartMs = startMs.coerceIn(0L, maxStart))
+    }
+
+    fun setOriginalVolume(v: Float) = _state.update { it.copy(originalVolume = v.coerceIn(0f, 1f)) }
+
+    fun setAddedVolume(v: Float) = _state.update { it.copy(addedVolume = v.coerceIn(0f, 1f)) }
+
+    fun setCustomAudioTitle(text: String) = _state.update {
+        it.copy(customAudioTitle = text.replace("\n", " ").replace("\r", "").take(60))
     }
 
     fun setCaption(text: String) = _state.update { it.copy(caption = text.take(1000)) }
@@ -360,20 +401,68 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(progress = 0f, stage = Stage.PREPARING, error = null) }
             try {
                 val login = uploader.login()
-                // Önce cihazda kırp/sıkıştır (ilerlemenin ilk %40'ı)
-                val edit = s.compress || s.trimmed
-                val source = if (edit) {
+                val audio = s.selectedAudio
+                if (audio != null) {
+                    // Seçili harici sesi indirip videoyla miksle
+                    _state.update { it.copy(progress = 0.05f, stage = Stage.PREPARING) }
+                    val localAudio = VideoEditor.downloadAudio(getApplication(), audio.url, AppGraph.api.http)
                     _state.update { it.copy(stage = Stage.PROCESSING) }
-                    VideoEditor.export(getApplication(), uri, s.trimStart, if (s.trimmed) s.trimEnd else 0L, s.compress) { p ->
-                        _state.update { it.copy(progress = p * 0.4f) }
+                    val overlay = VideoEditor.OverlayAudio(
+                        localUri = localAudio,
+                        startMs = s.audioStartMs,
+                        originalVolume = s.originalVolume,
+                        overlayVolume = s.addedVolume,
+                    )
+                    val source = VideoEditor.export(
+                        getApplication(),
+                        uri,
+                        s.trimStart,
+                        if (s.trimmed) s.trimEnd else 0L,
+                        s.compress,
+                        overlayAudio = overlay,
+                    ) { p ->
+                        _state.update { it.copy(progress = 0.05f + p * 0.35f) }
                     }
-                } else uri
-                val base = if (edit) 0.4f else 0f
-                val up = uploader.upload(source, login) { p ->
-                    _state.update { it.copy(progress = base + p * (0.95f - base), stage = Stage.UPLOADING) }
+                    val up = uploader.upload(source, login, audioUri = null) { p ->
+                        _state.update { it.copy(progress = 0.4f + p * 0.55f, stage = Stage.UPLOADING) }
+                    }
+                    _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
+                    AppGraph.repo.createReel(
+                        caption = s.caption,
+                        videoUrl = up.videoUrl,
+                        thumbUrl = up.thumbUrl,
+                        login = login,
+                        audioUrl = audio.url,
+                        audioAuthor = audio.author,
+                        audioTitle = audio.title,
+                    )
+                } else {
+                    // Orijinal video: gerekirse kırp/sıkıştır, ses kanalını (.m4a) ayırıp paylaş
+                    val edit = s.compress || s.trimmed
+                    val source = if (edit) {
+                        _state.update { it.copy(stage = Stage.PROCESSING) }
+                        VideoEditor.export(getApplication(), uri, s.trimStart, if (s.trimmed) s.trimEnd else 0L, s.compress) { p ->
+                            _state.update { it.copy(progress = p * 0.4f) }
+                        }
+                    } else uri
+                    val extractedAudio = VideoEditor.extractAudio(getApplication(), source)
+                    val base = if (edit) 0.4f else 0f
+                    val up = uploader.upload(source, login, audioUri = extractedAudio) { p ->
+                        _state.update { it.copy(progress = base + p * (0.95f - base), stage = Stage.UPLOADING) }
+                    }
+                    _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
+                    val audioMarker = if (extractedAudio == null) ReelFormat.AUDIO_NONE else up.audioUrl
+                    val audioTitle = if (extractedAudio != null) s.customAudioTitle else null
+                    AppGraph.repo.createReel(
+                        caption = s.caption,
+                        videoUrl = up.videoUrl,
+                        thumbUrl = up.thumbUrl,
+                        login = login,
+                        audioUrl = audioMarker,
+                        audioAuthor = null,
+                        audioTitle = audioTitle,
+                    )
                 }
-                _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
-                AppGraph.repo.createReel(s.caption, up.videoUrl, up.thumbUrl, login)
                 _state.update { it.copy(progress = 1f, stage = Stage.DONE, done = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -396,7 +485,16 @@ class UploadViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 _state.update { it.copy(progress = 0.97f, stage = Stage.POSTING) }
-                AppGraph.repo.createPhotoPost(s.caption, urls, login)
+                val audio = s.selectedAudio
+                AppGraph.repo.createPhotoPost(
+                    caption = s.caption,
+                    photos = urls,
+                    login = login,
+                    audioUrl = audio?.url,
+                    audioAuthor = audio?.author,
+                    audioTitle = audio?.title,
+                    audioStartMs = if (audio != null) s.audioStartMs else 0L,
+                )
                 _state.update { it.copy(progress = 1f, stage = Stage.DONE, done = true) }
             } catch (e: CancellationException) {
                 throw e

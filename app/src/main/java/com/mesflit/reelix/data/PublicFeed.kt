@@ -157,6 +157,10 @@ class PublicFeed(http: OkHttpClient, private val baseUrl: String, cacheDir: File
             liked = false,
             comments = n.int("comments") ?: 0,
             views = v,
+            audioUrl = ReelFormat.extractAudio(body),
+            audioAuthor = ReelFormat.extractAudioAuthor(body),
+            audioTitle = ReelFormat.extractAudioTitle(body),
+            audioStartMs = ReelFormat.extractAudioStart(body),
         )
     }
 

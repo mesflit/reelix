@@ -70,6 +70,7 @@ import com.mesflit.reelix.data.AppGraph
 import com.mesflit.reelix.data.DeepLink
 import com.mesflit.reelix.data.DeepLinks
 import com.mesflit.reelix.data.Reel
+import com.mesflit.reelix.ui.AudioScreen
 import com.mesflit.reelix.ui.ExploreScreen
 import com.mesflit.reelix.ui.GuestPrompt
 import com.mesflit.reelix.ui.FeedScreen
@@ -177,7 +178,7 @@ private fun Root() {
     // Hesap değişince (veya misafirden girişe geçince) akış sıfırdan yüklensin
     val feedVm: FeedViewModel = viewModel(key = "feed-${token?.hashCode() ?: "guest"}")
     val me by AppGraph.social.me.collectAsState()
-    val upload = { if (!AppGraph.social.needsLogin()) nav.push(Route.Upload) }
+    val upload = { if (!AppGraph.social.needsLogin()) nav.upload() }
 
     // Gelen linki aç
     LaunchedEffect(link) {
@@ -216,6 +217,7 @@ private fun Root() {
         when (val route = nav.stack.lastOrNull()) {
             is Route.Login -> LoginScreen(onSkip = nav::pop)
             is Route.Upload -> UploadScreen(
+                initialAudio = route.initialAudio,
                 onBack = nav::pop,
                 onDone = {
                     nav.pop()
@@ -223,6 +225,7 @@ private fun Root() {
                     feedVm.setModeLatestAndRefresh()
                 },
             )
+            is Route.Audio -> AudioScreen(route.track, onBack = nav::pop)
             is Route.Profile -> ProfileScreen(route.login, onBack = nav::pop)
             is Route.Search -> ExploreScreen(initialQuery = route.query, onBack = nav::pop)
             is Route.Viewer -> ViewerScreen(route, onBack = nav::pop)

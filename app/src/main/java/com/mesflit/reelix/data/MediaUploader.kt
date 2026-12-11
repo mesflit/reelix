@@ -61,10 +61,10 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
         return res.obj?.str("login") ?: throw appError(500, R.string.err_user_info)
     }
 
-    data class Uploaded(val videoUrl: String, val thumbUrl: String?)
+    data class Uploaded(val videoUrl: String, val thumbUrl: String?, val audioUrl: String? = null)
 
-    /** Videoyu ve kapak resmini yükler. */
-    suspend fun upload(uri: Uri, login: String, onProgress: (Float) -> Unit): Uploaded {
+    /** Videoyu, kapak resmini ve varsa ayrılmış ses dosyasını (.m4a) yükler. */
+    suspend fun upload(uri: Uri, login: String, audioUri: Uri? = null, onProgress: (Float) -> Unit): Uploaded {
         val info = info(uri)
         if (info.size <= 0) throw appError(400, R.string.err_video_size_unknown)
         if (info.size > MAX_BYTES) throw appError(400, R.string.err_video_too_big, MAX_BYTES / 1024 / 1024)
@@ -87,11 +87,21 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
                 .str("browser_download_url")
         }.getOrNull()
 
+        // Ayrılmış ses dosyası (.m4a): başka videolarda ve fotoğraflarda yeniden kullanım için
+        val audioUrl = if (audioUri != null) {
+            runCatching {
+                val aInfo = info(audioUri)
+                if (aInfo.size <= 0 || aInfo.size > MAX_BYTES) return@runCatching null
+                val aBody = UriRequestBody(resolver, audioUri, aInfo.size, "audio/mp4".toMediaType()) {}
+                api.upload(base + "reel-$stamp.m4a", aBody).str("browser_download_url")
+            }.getOrNull()
+        } else null
+
         val body = UriRequestBody(resolver, uri, info.size, info.mime.toMediaType(), onProgress)
         val asset = api.upload(base + "reel-$stamp.$ext", body)
         val videoUrl = asset.str("browser_download_url")
             ?: throw appError(500, R.string.err_upload_link)
-        return Uploaded(videoUrl, thumbUrl)
+        return Uploaded(videoUrl, thumbUrl, audioUrl)
     }
 
     /**
@@ -222,8 +232,8 @@ class MediaUploader(private val api: GitHubApi, private val context: Context) {
             .sortedBy { it.first }
 
         val latest = media.lastOrNull()
-        // Video + kapak resmi = 2 dosya; sınıra yaklaşınca yeni release
-        if (latest != null && latest.third < MAX_ASSETS_PER_RELEASE - 2) return latest.second
+        // Video + kapak resmi + ses = 3 dosya; sınıra yaklaşınca yeni release
+        if (latest != null && latest.third < MAX_ASSETS_PER_RELEASE - 3) return latest.second
 
         val next = (latest?.first ?: 0) + 1
         val tag = if (next == 1) RELEASE_TAG else "$RELEASE_TAG-$next"

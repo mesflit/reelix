@@ -61,9 +61,16 @@ import androidx.compose.ui.unit.em
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.stringResource
 import com.mesflit.reelix.BuildConfig
 import com.mesflit.reelix.R
+import com.mesflit.reelix.data.AudioTrack
 import com.mesflit.reelix.data.Reel
+
+@Composable
+fun audioDisplayName(track: AudioTrack): String =
+    track.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.original_audio, track.author)
 
 @Composable
 fun Avatar(url: String?, size: Dp, modifier: Modifier = Modifier) {
@@ -210,15 +217,21 @@ fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** 3 sütunlu reel ızgarası (keşfet, profil, kaydedilenler). */
-fun LazyGridScope.reelTiles(reels: List<Reel>, pinned: Set<String> = emptySet(), onClick: (Int) -> Unit) {
+/** 3 sütunlu reel ızgarası (keşfet, profil, kaydedilenler, ses sayfası). */
+fun LazyGridScope.reelTiles(
+    reels: List<Reel>,
+    pinned: Set<String> = emptySet(),
+    originalId: String? = null,
+    onClick: (Int) -> Unit,
+) {
     items(reels.size, key = { reels[it].id }) { i ->
-        ReelTile(reels[i], pinned = reels[i].id in pinned) { onClick(i) }
+        val r = reels[i]
+        ReelTile(r, pinned = r.id in pinned, original = originalId != null && r.id == originalId) { onClick(i) }
     }
 }
 
 @Composable
-fun ReelTile(reel: Reel, pinned: Boolean = false, onClick: () -> Unit) {
+fun ReelTile(reel: Reel, pinned: Boolean = false, original: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier
             .aspectRatio(9f / 16f)
@@ -244,7 +257,19 @@ fun ReelTile(reel: Reel, pinned: Boolean = false, onClick: () -> Unit) {
                 )
             }
         }
-        if (pinned) {
+        if (original) {
+            Text(
+                stringResource(R.string.original_badge),
+                color = Color.White,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(5.dp)
+                    .background(Pink.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        } else if (pinned) {
             Icon(
                 Icons.Filled.PushPin, null, tint = Color.White,
                 modifier = Modifier.align(Alignment.TopStart).padding(5.dp).size(18.dp),
