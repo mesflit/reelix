@@ -161,6 +161,8 @@ class GitHubApi(
                 }
                 return@withContext obj.obj("data") ?: throw appError(200, R.string.err_empty_response)
             }
+            @Suppress("UNREACHABLE_CODE")
+            error("unreachable")
         }
 
     /**
@@ -216,6 +218,8 @@ class GitHubApi(
             check401(res.code, tokenOverride, "$method ${path.substringBefore('?')}")
             return@withContext res
         }
+        @Suppress("UNREACHABLE_CODE")
+        error("unreachable")
     }
 
     /** uploads.github.com'a dosya yükler. */
