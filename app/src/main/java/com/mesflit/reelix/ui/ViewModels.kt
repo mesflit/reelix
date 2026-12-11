@@ -63,9 +63,9 @@ class LoginViewModel : ViewModel() {
                 val code = DeviceFlow.start(http, BuildConfig.OAUTH_CLIENT_ID)
                 _state.value = LoginState(code.userCode, code.verificationUri, busy = true)
                 onCode(code.verificationUri)
-                val token = DeviceFlow.poll(http, BuildConfig.OAUTH_CLIENT_ID, code)
-                AppGraph.api.rest("GET", "/user", tokenOverride = token).obj?.str("login")?.let(AppGraph::onSignedIn)
-                AppGraph.tokens.set(token)
+                val res = DeviceFlow.poll(http, BuildConfig.OAUTH_CLIENT_ID, code)
+                AppGraph.api.rest("GET", "/user", tokenOverride = res.accessToken).obj?.str("login")?.let(AppGraph::onSignedIn)
+                AppGraph.tokens.setSession(res.accessToken, res.refreshToken, res.expiresInSec)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

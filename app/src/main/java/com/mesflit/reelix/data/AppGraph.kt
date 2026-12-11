@@ -5,6 +5,8 @@ import com.mesflit.reelix.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class TokenStore(context: Context) {
     private val prefs = context.getSharedPreferences("auth", Context.MODE_PRIVATE)
@@ -18,12 +20,45 @@ class TokenStore(context: Context) {
     var lastSignOut: String?
         get() = prefs.getString("last_signout", null)
         set(v) { prefs.edit().putString("last_signout", v).apply() }
+
+    val refreshToken: String?
+        get() = prefs.getString("refresh_token", null)
+
+    val expiresAtMs: Long
+        get() = prefs.getLong("expires_at", 0L)
+
+    /** Süreli token'ın bitmesine 10 dk'dan az kaldı mı? */
+    fun isExpiringSoon(): Boolean {
+        val exp = expiresAtMs
+        return exp > 0L && System.currentTimeMillis() >= exp - 10 * 60_000L
+    }
+
     private val _token = MutableStateFlow(prefs.getString("token", null))
     val token: StateFlow<String?> = _token
 
     fun set(value: String?) {
-        prefs.edit().apply { if (value == null) remove("token") else putString("token", value) }.apply()
+        prefs.edit().apply {
+            if (value == null) {
+                remove("token")
+                remove("refresh_token")
+                remove("expires_at")
+            } else {
+                putString("token", value)
+                remove("refresh_token")
+                remove("expires_at")
+            }
+        }.commit()
         _token.value = value
+    }
+
+    fun setSession(accessToken: String, refreshToken: String?, expiresInSec: Long?) {
+        val exp = expiresInSec?.takeIf { it > 0 }?.let { System.currentTimeMillis() + it * 1000L } ?: 0L
+        prefs.edit().apply {
+            putString("token", accessToken)
+            if (refreshToken != null) putString("refresh_token", refreshToken) else remove("refresh_token")
+            if (exp > 0L) putLong("expires_at", exp) else remove("expires_at")
+        }.commit()
+        _token.value = accessToken
     }
 }
 
@@ -61,6 +96,8 @@ object AppGraph {
         api = GitHubApi(
             token = { tokens.token.value },
             onUnauthorized = { what -> verifySession(what) },
+            onEnsureFreshToken = { ensureFreshToken() },
+            onRefreshToken = { failed -> tryRefreshToken(failed) },
         )
         settings = SettingsStore(app)
         interactions = InteractionStore(app)
@@ -81,12 +118,33 @@ object AppGraph {
     }
 
     private val sessionScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val refreshLock = Mutex()
     @Volatile private var verifying = false
 
+    /** Süresi yaklaşan token'ı istek gitmeden sessizce yeniler. */
+    private suspend fun ensureFreshToken() {
+        if (tokens.refreshToken != null && tokens.isExpiringSoon()) {
+            tryRefreshToken(tokens.token.value)
+        }
+    }
+
     /**
-     * 401 geldi: hemen çıkış yapma. Anahtar /user ile tekrar denenir; sadece GitHub gerçekten
-     * reddediyorsa (iptal edilmiş) oturum kapatılır. Telefondaki kayıtlar silinmez; aynı hesapla
-     * tekrar girilince her şey yerinde olur.
+     * Tekil (Mutex korumalı) refresh_token yenilemesi.
+     * Aynı anda birden fazla istek 401 alsa bile GitHub'ın tek kullanımlık refresh_token zinciri bozulmaz.
+     */
+    private suspend fun tryRefreshToken(failedToken: String?): Boolean = refreshLock.withLock {
+        val current = tokens.token.value ?: return@withLock false
+        // Başka bir istek biz beklerken token'ı çoktan yeniledi
+        if (failedToken != null && current != failedToken) return@withLock true
+        val rt = tokens.refreshToken ?: return@withLock false
+        val refreshed = DeviceFlow.refresh(api.http, BuildConfig.OAUTH_CLIENT_ID, rt) ?: return@withLock false
+        tokens.setSession(refreshed.accessToken, refreshed.refreshToken, refreshed.expiresInSec)
+        true
+    }
+
+    /**
+     * 401 geldi: önce refresh_token varsa yenilemeyi dener; yoksa gerçek GitHub yanıtı
+     * (`X-GitHub-Request-Id` + "Bad credentials") iki kez doğrulanmadıkça oturumu kapatmaz.
      */
     private fun verifySession(what: String) {
         if (verifying) return
@@ -94,9 +152,13 @@ object AppGraph {
         val token = tokens.token.value
         sessionScope.launch {
             try {
-                if (token == null || api.tokenRevoked() != true || tokens.token.value != token) return@launch
+                if (token == null) return@launch
+                if (tryRefreshToken(token)) return@launch
+                val reason = api.tokenRevokedReason() ?: return@launch
+                if (tokens.token.value != token) return@launch
+                val prefix = token.take(4)
                 tokens.lastSignOut = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT)
-                    .format(java.util.Date()) + " · 401 · " + what
+                    .format(java.util.Date()) + " · 401 · $prefix · $reason · $what"
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     if (tokens.token.value == token) {
                         signOut(keepLocal = true)

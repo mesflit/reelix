@@ -81,6 +81,10 @@ class GitHubApi(
     private val token: () -> String?,
     /** Kayıtlı anahtar GitHub tarafından reddedildi (401). Parametre: reddedilen istek. */
     private val onUnauthorized: (String) -> Unit = {},
+    /** Süresi yaklaşan token'ı istek öncesi sessizce yeniler. */
+    private val onEnsureFreshToken: suspend () -> Unit = {},
+    /** 401 geldiğinde refresh_token ile yenilemeyi dener; yenilendiyse true döner. */
+    private val onRefreshToken: suspend (failedToken: String?) -> Boolean = { false },
 ) {
     private fun check401(code: Int, tokenOverride: String? = null, what: String = "") {
         if (code == 401 && tokenOverride == null && token() != null) onUnauthorized(what)
@@ -126,43 +130,66 @@ class GitHubApi(
     /** [partial]: bazı alanlar hata verse de (ör. olmayan depo) gelen veriyi döndür. */
     suspend fun graphql(query: String, vars: Map<String, Any?> = emptyMap(), partial: Boolean = false): JsonObject =
         withContext(Dispatchers.IO) {
+            if (token() != null) onEnsureFreshToken()
             val payload = buildJsonObject {
                 put("query", JsonPrimitive(query))
                 put("variables", JsonObject(vars.mapValues { (_, v) -> v.toJson() }))
             }.toString()
-            val req = Request.Builder()
-                .url("https://api.github.com/graphql")
-                .post(payload.toRequestBody(jsonType))
-                .common()
-                .build()
-            http.newCall(req).execute().use { r ->
-                val el = parse(r.body?.string().orEmpty())
-                check401(r.code, what = "graphql")
-                if (!r.isSuccessful) throw httpError(r.code, el)
-                val obj = el as? JsonObject ?: throw appError(r.code, R.string.err_empty_response)
+            var retried = false
+            while (true) {
+                val usedToken = token()
+                val req = Request.Builder()
+                    .url("https://api.github.com/graphql")
+                    .post(payload.toRequestBody(jsonType))
+                    .common()
+                    .build()
+                val result = http.newCall(req).execute().use { r ->
+                    val el = parse(r.body?.string().orEmpty())
+                    Triple(r.code, r.isSuccessful, el)
+                }
+                val (code, ok, el) = result
+                if (code == 401 && !retried && usedToken != null && onRefreshToken(usedToken)) {
+                    retried = true
+                    continue
+                }
+                check401(code, what = "graphql")
+                if (!ok) throw httpError(code, el)
+                val obj = el as? JsonObject ?: throw appError(code, R.string.err_empty_response)
                 val errors = obj.arr("errors").objects()
                 if (errors.isNotEmpty() && !(partial && obj["data"] is JsonObject)) {
                     throw ApiException(200, R.string.err_github, listOf(200), detail = errors.first().str("message"))
                 }
-                obj.obj("data") ?: throw appError(200, R.string.err_empty_response)
+                return@withContext obj.obj("data") ?: throw appError(200, R.string.err_empty_response)
             }
         }
 
     /**
-     * Anahtar gerçekten geçersiz mi? Tek bir 401 geçici olabilir; /user'a iki kez sorulur.
-     * true: geçersiz (iptal edilmiş), false: çalışıyor, null: ağ yok / karar verilemedi.
+     * Anahtar gerçekten GitHub tarafından iptal edilmiş mi?
+     * Yalnızca gerçek GitHub yanıtı (`X-GitHub-Request-Id` başlığı + "Bad credentials") 3 sn arayla
+     * iki kez 401 döndürürse iptal nedeni döner; proxy/Wi-Fi/VPN kaynaklı sahte 401'lerde null döner.
      */
-    suspend fun tokenRevoked(): Boolean? = withContext(Dispatchers.IO) {
+    suspend fun tokenRevokedReason(): String? = withContext(Dispatchers.IO) {
+        var lastMsg: String? = null
         repeat(2) { attempt ->
-            val code = runCatching {
+            val check = runCatching {
                 http.newCall(Request.Builder().url("https://api.github.com/user").get().common().build())
-                    .execute().use { it.code }
+                    .execute().use { r ->
+                        val text = r.body?.string().orEmpty()
+                        val msg = (parse(text) as? JsonObject)?.str("message")
+                        val isGitHub = r.header("X-GitHub-Request-Id") != null
+                        Triple(r.code, isGitHub, msg)
+                    }
             }.getOrNull() ?: return@withContext null
-            if (code in 200..299) return@withContext false
-            if (code != 401) return@withContext null
-            if (attempt == 0) kotlinx.coroutines.delay(2_000)
+            val (code, isGitHub, msg) = check
+            if (code in 200..299) return@withContext null
+            if (code != 401 || !isGitHub) return@withContext null
+            if (msg != null && !msg.contains("Bad credentials", ignoreCase = true) && !msg.contains("token", ignoreCase = true)) {
+                return@withContext null
+            }
+            lastMsg = msg ?: "Bad credentials"
+            if (attempt == 0) kotlinx.coroutines.delay(3_000)
         }
-        true
+        lastMsg ?: "Bad credentials"
     }
 
     suspend fun rest(
@@ -171,18 +198,29 @@ class GitHubApi(
         body: JsonObject? = null,
         tokenOverride: String? = null,
     ): RestResult = withContext(Dispatchers.IO) {
+        if (tokenOverride == null && token() != null) onEnsureFreshToken()
         val url = if (path.startsWith("http")) path else "https://api.github.com$path"
         val reqBody = body?.toString()?.toRequestBody(jsonType)
             ?: if (method == "GET" || method == "DELETE") null else "".toRequestBody(jsonType)
-        val req = Request.Builder().url(url).method(method, reqBody).common(tokenOverride).build()
-        http.newCall(req).execute().use { r ->
-            check401(r.code, tokenOverride, "$method ${path.substringBefore('?')}")
-            RestResult(r.code, parse(r.body?.string().orEmpty()))
+        var retried = false
+        while (true) {
+            val usedToken = tokenOverride ?: token()
+            val req = Request.Builder().url(url).method(method, reqBody).common(tokenOverride).build()
+            val res = http.newCall(req).execute().use { r ->
+                RestResult(r.code, parse(r.body?.string().orEmpty()))
+            }
+            if (res.code == 401 && tokenOverride == null && !retried && usedToken != null && onRefreshToken(usedToken)) {
+                retried = true
+                continue
+            }
+            check401(res.code, tokenOverride, "$method ${path.substringBefore('?')}")
+            return@withContext res
         }
     }
 
     /** uploads.github.com'a dosya yükler. */
     suspend fun upload(url: String, body: RequestBody): JsonObject = withContext(Dispatchers.IO) {
+        if (token() != null) onEnsureFreshToken()
         val req = Request.Builder().url(url).post(body).common().build()
         http.newCall(req).execute().use { r ->
             val el = parse(r.body?.string().orEmpty())
