@@ -240,6 +240,14 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
                 put("t", JsonPrimitive(r.createdAt))
                 put("lk", JsonPrimitive(r.likes))
                 put("cm", JsonPrimitive(r.comments))
+                r.audioUrl?.let { put("au", JsonPrimitive(it)) }
+                r.audioAuthor?.let { put("aa", JsonPrimitive(it)) }
+                r.audioTitle?.let { put("at", JsonPrimitive(it)) }
+                if (r.audioStartMs > 0) put("as", JsonPrimitive(r.audioStartMs))
+                r.remix?.let { rx ->
+                    val target = rx.repo?.takeIf { it.isNotBlank() } ?: rx.author
+                    put("rx", JsonPrimitive("$target#${rx.number}"))
+                }
             }
         }))
         put("pinned", JsonArray(d.pinned.map { JsonPrimitive(it) }))
@@ -272,6 +280,11 @@ class SavedStore(private val context: Context, private val api: GitHubApi) {
                 liked = false,
                 comments = o.int("cm") ?: 0,
                 photos = o.arr("p").orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
+                audioUrl = o.str("au"),
+                audioAuthor = o.str("aa"),
+                audioTitle = o.str("at"),
+                audioStartMs = o.long("as") ?: 0L,
+                remix = o.str("rx")?.let { raw -> ReelFormat.extractRemix("<!-- remix:$raw -->") },
             )
         }
         val collections = (root as? JsonObject)?.arr("collections").objects().mapNotNull { c ->

@@ -145,6 +145,10 @@ class RepostStore(private val context: Context, private val api: GitHubApi) {
                 r.audioAuthor?.let { put("aa", JsonPrimitive(it)) }
                 r.audioTitle?.let { put("at", JsonPrimitive(it)) }
                 if (r.audioStartMs > 0) put("as", JsonPrimitive(r.audioStartMs))
+                r.remix?.let { rx ->
+                    val target = rx.repo?.takeIf { it.isNotBlank() } ?: rx.author
+                    put("rx", JsonPrimitive("$target#${rx.number}"))
+                }
             }
         }))
     }
@@ -171,6 +175,7 @@ class RepostStore(private val context: Context, private val api: GitHubApi) {
                 audioAuthor = o.str("aa"),
                 audioTitle = o.str("at"),
                 audioStartMs = o.long("as") ?: 0L,
+                remix = o.str("rx")?.let { raw -> ReelFormat.extractRemix("<!-- remix:$raw -->") },
             )
         }
     }

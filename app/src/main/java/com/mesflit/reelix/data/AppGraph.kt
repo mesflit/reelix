@@ -52,8 +52,11 @@ object AppGraph {
     lateinit var drafts: DraftStore
         private set
 
+    private lateinit var appContext: Context
+
     fun init(context: Context) {
         val app = context.applicationContext
+        appContext = app
         tokens = TokenStore(app)
         api = GitHubApi(
             token = { tokens.token.value },
@@ -124,6 +127,7 @@ object AppGraph {
             history.clear()
             tokens.lastLogin = null
         }
+        NotificationScheduler.sync(appContext, false)
     }
 
     /** Giriş başarılı: farklı bir hesapsa önceki hesabın telefondaki kayıtları temizlenir. */
@@ -135,6 +139,7 @@ object AppGraph {
             history.clear()
         }
         tokens.lastLogin = login
+        NotificationScheduler.sync(appContext, settings.notifications.value)
     }
 
     fun uploader(context: Context) = MediaUploader(api, context.applicationContext)

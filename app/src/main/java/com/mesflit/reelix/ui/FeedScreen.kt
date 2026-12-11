@@ -76,7 +76,7 @@ fun FeedScreen(vm: FeedViewModel, onUpload: () -> Unit, onExplore: () -> Unit) {
             )
         }
 
-        TopTabs(
+        if (!PlayerPrefs.cleanMode) TopTabs(
             mode = s.mode,
             loading = s.loading,
             onMode = vm::setMode,

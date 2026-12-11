@@ -138,6 +138,8 @@ object PlayerPrefs {
     var speed by mutableFloatStateOf(1f)
     /** Basılı tutarken geçici 2× */
     var boosting by mutableStateOf(false)
+    /** Temiz görünüm (yazı ve butonları gizle) */
+    var cleanMode by mutableStateOf(false)
     val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 }
 
@@ -257,7 +259,7 @@ fun ReelPager(
     val repostedIds = remember(repostedList) { repostedList.mapTo(HashSet()) { it.id } }
     val autoScroll by AppGraph.settings.autoScroll.collectAsState()
     val autoScrollNow by rememberUpdatedState(autoScroll)
-    var cleanMode by remember { mutableStateOf(false) }
+    val cleanMode = PlayerPrefs.cleanMode
     var autoAdvanceTick by remember { mutableIntStateOf(0) }
     val pagerScope = rememberCoroutineScope()
 
@@ -519,7 +521,7 @@ fun ReelPager(
                         }
                     },
                     votePoll = { idx -> ReelOps.votePoll(reel, idx, onPatch) },
-                    toggleCleanMode = { cleanMode = !cleanMode },
+                    toggleCleanMode = { PlayerPrefs.cleanMode = !PlayerPrefs.cleanMode },
                     toggleAutoScroll = {
                         val next = !autoScroll
                         AppGraph.settings.setAutoScroll(next)

@@ -62,25 +62,39 @@ fun Reel.toSnapshot(): JsonObject = buildJsonObject {
     put("lk", JsonPrimitive(likes))
     put("cm", JsonPrimitive(comments))
     if (views > 0) put("vw", JsonPrimitive(views))
+    audioUrl?.let { put("au", JsonPrimitive(it)) }
+    audioAuthor?.let { put("aa", JsonPrimitive(it)) }
+    audioTitle?.let { put("at", JsonPrimitive(it)) }
+    if (audioStartMs > 0) put("as", JsonPrimitive(audioStartMs))
+    remix?.let { r ->
+        val target = r.repo?.takeIf { it.isNotBlank() } ?: r.author
+        put("rx", JsonPrimitive("$target#${r.number}"))
+    }
 }
 
 fun JsonObject.toReelSnapshot(): Reel? {
     val id = str("id") ?: return null
+    val remix = str("rx")?.let { raw -> ReelFormat.extractRemix("<!-- remix:$raw -->") }
     return Reel(
-    id = id,
-    number = int("n") ?: 0,
-    title = str("ti").orEmpty(),
-    caption = str("c").orEmpty(),
-    videoUrl = str("v"),
-    thumbUrl = str("th"),
-    url = str("u").orEmpty(),
-    author = str("a").orEmpty(),
-    avatarUrl = str("av"),
-    createdAt = str("t").orEmpty(),
-    likes = int("lk") ?: 0,
-    liked = false,
-    comments = int("cm") ?: 0,
-    photos = arr("p").orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
-    views = int("vw") ?: 0,
+        id = id,
+        number = int("n") ?: 0,
+        title = str("ti").orEmpty(),
+        caption = str("c").orEmpty(),
+        videoUrl = str("v"),
+        thumbUrl = str("th"),
+        url = str("u").orEmpty(),
+        author = str("a").orEmpty(),
+        avatarUrl = str("av"),
+        createdAt = str("t").orEmpty(),
+        likes = int("lk") ?: 0,
+        liked = false,
+        comments = int("cm") ?: 0,
+        photos = arr("p").orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
+        views = int("vw") ?: 0,
+        audioUrl = str("au"),
+        audioAuthor = str("aa"),
+        audioTitle = str("at"),
+        audioStartMs = long("as") ?: 0L,
+        remix = remix,
     )
 }

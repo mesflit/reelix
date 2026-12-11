@@ -209,8 +209,12 @@ private fun Root() {
         }
     }
 
-    BackHandler(enabled = nav.stack.isNotEmpty() || tab != Tab.HOME) {
-        if (nav.stack.isNotEmpty()) nav.pop() else tab = Tab.HOME
+    BackHandler(enabled = com.mesflit.reelix.ui.PlayerPrefs.cleanMode || nav.stack.isNotEmpty() || tab != Tab.HOME) {
+        when {
+            com.mesflit.reelix.ui.PlayerPrefs.cleanMode -> com.mesflit.reelix.ui.PlayerPrefs.cleanMode = false
+            nav.stack.isNotEmpty() -> nav.pop()
+            else -> tab = Tab.HOME
+        }
     }
 
     CompositionLocalProvider(LocalNav provides nav) {
@@ -237,7 +241,11 @@ private fun Root() {
             is Route.Follows -> com.mesflit.reelix.ui.FollowsScreen(route.login, route.followers, onBack = nav::pop)
             null -> Scaffold(
                 contentWindowInsets = WindowInsets(0),
-                bottomBar = { BottomBar(tab = tab, onTab = { tab = it }, onUpload = upload) },
+                bottomBar = {
+                    if (!(tab == Tab.HOME && com.mesflit.reelix.ui.PlayerPrefs.cleanMode)) {
+                        BottomBar(tab = tab, onTab = { tab = it }, onUpload = upload)
+                    }
+                },
             ) { pad ->
                 Box(Modifier.padding(pad).fillMaxSize()) {
                     when (tab) {
