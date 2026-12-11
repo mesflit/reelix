@@ -1,0 +1,4 @@
+- Reusable audio tracks for videos & photo posts (audio page, mixer, start-point trim, custom audio name)
+- Video filters, text overlays, cover frame picker, and side-by-side / PiP Duets
+- Reposts tab, interactive in-post Polls, Auto-scroll, Clean display mode, Drafts & background notifications
+- Automatic GitHub OAuth refresh_token support and stricter 401 verification

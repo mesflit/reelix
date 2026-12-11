@@ -33,9 +33,14 @@ jobs:
       - name: Sürüm adı
         id: ver
         run: |
-          if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}"
-          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then V="${GITHUB_REF_NAME#v}"
-          else V="$(tr -d '[:space:]' < version.txt)"; fi
+          if [ -n "${{ inputs.version }}" ]; then
+            V="${{ inputs.version }}"
+            sh tools/bump_version.sh "$V"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V="$(tr -d '[:space:]' < version.txt)"
+          fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: İmza anahtarını hazırla ve kontrol et

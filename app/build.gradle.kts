@@ -20,8 +20,8 @@ android {
         targetSdk = 35
         // Sürüm: tools/bump_version.sh ile değiştirin (version.txt ile birlikte günceller).
         // versionCode = ana*10000 + ara*100 + yama. F-Droid bu iki satırı doğrudan okur.
-        versionCode = 20101
-        versionName = "2.1.1"
+        versionCode = 20202
+        versionName = "2.2.2"
         // Sadece desteklenen dillerin kaynakları pakete girsin
         resourceConfigurations += listOf("en", "tr", "es", "pt-rBR", "fr", "de", "it", "ru", "in")
 

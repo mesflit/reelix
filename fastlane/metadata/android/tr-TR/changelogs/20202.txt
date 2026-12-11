@@ -1,0 +1,4 @@
+- Video ve fotoğraflarda ses paylaşma/yeniden kullanma (ses sayfası, ses mikseri, başlangıç noktası, özel ses adı)
+- Renk filtreleri, video üstü yazı, kapak karesi seçici ve yan yana / PiP Düet
+- Repostlar sekmesi, gönderi içi anketler, otomatik kaydırma, temiz görünüm, taslaklar ve bildirimler
+- GitHub OAuth otomatik refresh_token yenileme ve gerçek 401 doğrulaması
