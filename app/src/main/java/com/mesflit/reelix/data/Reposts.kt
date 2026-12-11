@@ -176,5 +176,5 @@ class RepostStore(private val context: Context, private val api: GitHubApi) {
     }
 
     private fun loadLocal(): List<Reel> =
-        runCatching { prefs.getString("data", null)?.let(::decode) }.getOrDefault(emptyList())
+        runCatching { prefs.getString("data", null)?.let(::decode) }.getOrNull() ?: emptyList()
 }

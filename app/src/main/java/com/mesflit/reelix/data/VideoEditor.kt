@@ -19,8 +19,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.OverlaySettings
-import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.Size
@@ -29,10 +27,11 @@ import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
 import androidx.media3.effect.RgbFilter
-import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.VideoCompositorSettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -69,11 +68,11 @@ enum class VideoFilter {
         COOL -> listOf(RgbAdjustment.Builder().setRedScale(0.88f).setBlueScale(1.16f).build())
         CINEMATIC -> listOf(
             Contrast(0.20f),
-            HslAdjustment.Builder().setSaturation(-15f).build(),
+            HslAdjustment.Builder().adjustSaturation(-15f).build(),
             RgbAdjustment.Builder().setRedScale(1.05f).setBlueScale(0.95f).build(),
         )
         VIVID -> listOf(
-            HslAdjustment.Builder().setSaturation(35f).build(),
+            HslAdjustment.Builder().adjustSaturation(35f).build(),
             Contrast(0.12f),
         )
         RETRO -> listOf(
@@ -260,7 +259,7 @@ object VideoEditor {
         canvas.restore()
 
         val ndcY = (1f - 2f * spec.yPos.coerceIn(0.15f, 0.85f))
-        val settings = StaticOverlaySettings.Builder()
+        val settings = OverlaySettings.Builder()
             .setBackgroundFrameAnchor(0f, ndcY)
             .setOverlayFrameAnchor(0f, 0f)
             .build()
@@ -538,24 +537,24 @@ object VideoEditor {
                 when (mode) {
                     DuetMode.SIDE_BY_SIDE -> when (inputId) {
                         // Sol: kaynak video (input 1), Sağ: kullanıcının videosu (input 0)
-                        0 -> StaticOverlaySettings.Builder()
+                        0 -> OverlaySettings.Builder()
                             .setScale(0.5f, 1f)
                             .setBackgroundFrameAnchor(0.5f, 0f)
                             .build()
-                        1 -> StaticOverlaySettings.Builder()
+                        1 -> OverlaySettings.Builder()
                             .setScale(0.5f, 1f)
                             .setBackgroundFrameAnchor(-0.5f, 0f)
                             .build()
-                        else -> StaticOverlaySettings.Builder().build()
+                        else -> OverlaySettings.Builder().build()
                     }
                     DuetMode.PIP -> when (inputId) {
                         // Tam ekran: kullanıcının videosu (input 0), Sağ üst köşe: kaynak video (input 1)
-                        0 -> StaticOverlaySettings.Builder().build()
-                        1 -> StaticOverlaySettings.Builder()
+                        0 -> OverlaySettings.Builder().build()
+                        1 -> OverlaySettings.Builder()
                             .setScale(0.34f, 0.34f)
                             .setBackgroundFrameAnchor(0.58f, 0.56f)
                             .build()
-                        else -> StaticOverlaySettings.Builder().build()
+                        else -> OverlaySettings.Builder().build()
                     }
                 }
         }
